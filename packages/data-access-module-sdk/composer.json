@@ -1,0 +1,38 @@
+{
+    "name": "hdruk/data-access-module-sdk",
+    "description": "Server-side client for the HDR UK Data Access Module API: HMAC request signing, user sessions, webhooks and mail.",
+    "version": "0.1.0",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "ext-json": "*",
+        "guzzlehttp/guzzle": "^7.8"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "HDRUK\\DataAccessModule\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "HDRUK\\DataAccessModule\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "HDRUK\\DataAccessModule\\Laravel\\DamServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
