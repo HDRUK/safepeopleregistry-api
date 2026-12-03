@@ -13,6 +13,7 @@
         "darkaonline/l5-swagger": "^8.5",
         "doctrine/dbal": "^3.8",
         "guzzlehttp/guzzle": "^7.2",
+        "hdruk/data-access-module-sdk": "^0.1",
         "hdruk/laravel-job-failed-slack-notification": "^1.0",
         "hdruk/laravel-mjml": "^3.0",
         "hdruk/laravel-hubspot-manager": "^1.0",
@@ -118,6 +119,10 @@
         {
             "type": "vcs",
             "url": "git@github.com:HDRUK/laravel-hubspot-manager.git"
+        },
+        {
+            "type": "path",
+            "url": "packages/data-access-module-sdk"
         }
     ]
 }
