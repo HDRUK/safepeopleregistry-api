@@ -33,9 +33,13 @@ Setting up the DAM side, and the whole flow, is described in the DAM API repo:
   SPR, and the embedded list, find the researcher's applications by those ids (`dataset_id[]=…`, any of them).
 - **In progress:** a draft, or submitted and not yet decided (including when custodians have asked for changes). A
   researcher has at most one at a time per project. Once it's withdrawn or decided they can start a new one, and the old
-  one stays in the list, read-only.
-- **Errors:** 503 when the DAM isn't configured; 502 with the DAM's message when the DAM refuses (for example, a
-  custodian has no published template) or can't be reached.
+  one stays in the list, read-only. Starting one checks and creates under a cache lock
+  (`dam-start:{project}:{user}`, 60s), so two starts at once (a double click) get one application and a 409. The lock
+  is only shared between API instances when `CACHE_DRIVER` is shared (e.g. `redis`); with `file` it's per instance.
+- **Errors:** 503 when the DAM isn't configured. 502 when the DAM refuses or can't be reached. The researcher sees the
+  DAM's own message only for its business-rule 4xx refusals (for example, a custodian has no published template).
+  For 401/403 (SPR's client credentials or permissions are wrong) and 5xx they see a generic message, and the DAM's
+  status and message are logged as a warning instead, since they can carry internals.
 
 ### What custodian users can do
 

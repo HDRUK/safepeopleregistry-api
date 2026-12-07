@@ -10,10 +10,10 @@ use App\Models\User;
 use App\Services\DataAccessModule\CustodianAccess;
 use App\Services\DataAccessModule\DataAccessModuleUnavailable;
 use App\Services\DataAccessModule\DataAccessRequests;
+use App\Services\DataAccessModule\ProjectHasNoCustodians;
 use App\Services\DataAccessModule\RequestInProgress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use InvalidArgumentException;
 
 /**
  * Data access requests for researchers' projects, completed in the HDR UK
@@ -196,7 +196,7 @@ class DataAccessRequestController extends Controller
 
         try {
             return $work($user, $project);
-        } catch (InvalidArgumentException $e) {
+        } catch (ProjectHasNoCustodians $e) {
             return $this->BadRequestResponse($e->getMessage());
         } catch (DataAccessModuleUnavailable $e) {
             return $this->unavailable($e);

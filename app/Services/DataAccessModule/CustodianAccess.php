@@ -2,6 +2,7 @@
 
 namespace App\Services\DataAccessModule;
 
+use App\Enums\CustodianRole;
 use App\Models\Custodian;
 use App\Models\CustodianUserHasPermission;
 use App\Models\User;
@@ -65,8 +66,8 @@ class CustodianAccess
 
         return new self(
             $custodianUser->custodian,
-            in_array('CUSTODIAN_APPROVER', $granted, true),
-            in_array('CUSTODIAN_ADMIN', $granted, true),
+            in_array(CustodianRole::Approver->value, $granted, true),
+            in_array(CustodianRole::Admin->value, $granted, true),
         );
     }
 

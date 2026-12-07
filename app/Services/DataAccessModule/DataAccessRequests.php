@@ -10,8 +10,9 @@ use HDRUK\DataAccessModule\DamApiException;
 use HDRUK\DataAccessModule\DamClient;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
-use InvalidArgumentException;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Researchers complete data access requests for their projects in the HDR UK
@@ -122,8 +123,18 @@ class DataAccessRequests
     }
 
     /**
+     * Long enough to cover a whole start (three DAM calls, each with a 15s
+     * timeout), so a lock can't expire while its start is still running.
+     */
+    private const START_LOCK_SECONDS = 60;
+
+    /**
      * A new application for the project, addressed to its custodians. Only
      * one at a time: a withdrawn or decided request can be started again.
+     *
+     * The check and the create are one step under a lock, so two starts at
+     * once (a double click) can't both find nothing in progress. The lock is
+     * only shared between servers when the cache store is (e.g. Redis).
      *
      * @return array{application_uuid: string}
      *
@@ -133,6 +144,26 @@ class DataAccessRequests
     {
         $custodians = $this->custodians($project);
 
+        $lock = Cache::lock("dam-start:{$project->id}:{$user->id}", self::START_LOCK_SECONDS);
+        if (!$lock->get()) {
+            throw new RequestInProgress('You already have a data access request in progress for this project.');
+        }
+
+        try {
+            return $this->createApplication($user, $project, $custodians);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @param  Collection<int, Custodian>  $custodians
+     * @return array{application_uuid: string}
+     *
+     * @throws RequestInProgress
+     */
+    private function createApplication(User $user, Project $project, Collection $custodians): array
+    {
         $uuid = $this->call(function (DamClient $dam) use ($user, $project, $custodians) {
             $this->registerCustodians($dam, $custodians);
 
@@ -156,12 +187,16 @@ class DataAccessRequests
         return ['application_uuid' => $uuid];
     }
 
-    /** @return Collection<int, Custodian> */
+    /**
+     * @return Collection<int, Custodian>
+     *
+     * @throws ProjectHasNoCustodians
+     */
     private function custodians(Project $project): Collection
     {
         $custodians = $project->custodians()->orderBy('custodians.id')->get(['custodians.id', 'custodians.name']);
         if ($custodians->isEmpty()) {
-            throw new InvalidArgumentException('This project has no data custodians to send a request to.');
+            throw new ProjectHasNoCustodians('This project has no data custodians to send a request to.');
         }
 
         return $custodians;
@@ -240,9 +275,28 @@ class DataAccessRequests
         try {
             return $work($this->container->make(DamClient::class));
         } catch (DamApiException $e) {
-            throw new DataAccessModuleUnavailable($e->getMessage(), 502, $e);
+            throw new DataAccessModuleUnavailable(self::safeMessage($e), 502, $e);
         } catch (GuzzleException $e) {
             throw new DataAccessModuleUnavailable('The Data Access Module could not be reached.', 502, $e);
         }
+    }
+
+    /**
+     * What the user may see of a DAM error. The DAM's business-rule 4xx
+     * messages (e.g. "No published application template…") are about the
+     * request, so they're passed on. 401/403 mean SPR's own client
+     * credentials or permissions are wrong, and 5xx can carry internals, so
+     * those are replaced by a generic message and logged here instead.
+     */
+    private static function safeMessage(DamApiException $e): string
+    {
+        $isBusinessError = $e->status >= 400 && $e->status < 500 && !in_array($e->status, [401, 403], true);
+        if ($isBusinessError) {
+            return $e->getMessage();
+        }
+
+        Log::warning('Data Access Module call failed', ['status' => $e->status, 'message' => $e->getMessage()]);
+
+        return 'The Data Access Module could not complete the request.';
     }
 }

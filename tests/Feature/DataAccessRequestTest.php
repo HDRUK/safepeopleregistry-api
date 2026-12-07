@@ -13,7 +13,9 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use HDRUK\DataAccessModule\DamClient;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Log;
 use Psr\Http\Message\RequestInterface;
 use Tests\TestCase;
 
@@ -206,7 +208,7 @@ class DataAccessRequestTest extends TestCase
         $this->assertCount(0, $this->sent);
     }
 
-    public function test_dam_errors_are_passed_on_as_a_bad_gateway(): void
+    public function test_dam_business_errors_are_passed_on_as_a_bad_gateway(): void
     {
         $this->dam->append(
             $this->ok(null),
@@ -217,6 +219,54 @@ class DataAccessRequestTest extends TestCase
         $this->postAsResearcher("/api/v1/projects/{$this->project->id}/data_access_request/applications")
             ->assertStatus(502)
             ->assertJsonPath('data', 'No published application template for team(s): 1.');
+    }
+
+    public function test_dam_server_and_auth_errors_are_not_shown_to_the_researcher(): void
+    {
+        foreach ([500 => 'SQLSTATE[42S22]: Column not found: teams.secret', 401 => 'Invalid signature for client spr-client', 403 => 'Client spr-client lacks dar.create'] as $status => $detail) {
+            $this->dam->append(
+                $this->ok(null),
+                $this->listed([]),
+                new Response($status, ['content-type' => 'application/json'], json_encode(['message' => $detail])),
+            );
+
+            Log::spy();
+
+            $this->postAsResearcher("/api/v1/projects/{$this->project->id}/data_access_request/applications")
+                ->assertStatus(502)
+                ->assertJsonPath('data', 'The Data Access Module could not complete the request.');
+
+            // The detail is kept for us, server-side.
+            Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context = []) => ($context['status'] ?? null) === $status && ($context['message'] ?? null) === $detail)->once();
+        }
+    }
+
+    public function test_unexpected_invalid_arguments_are_not_reported_as_the_researchers_bad_request(): void
+    {
+        // e.g. a malformed URI deep inside an HTTP library: a fault on our side, not the researcher's.
+        $this->dam->append(new \InvalidArgumentException('Unable to parse URI: http://dam.test:bad'));
+
+        $response = $this->postAsResearcher("/api/v1/projects/{$this->project->id}/data_access_request/applications");
+
+        $this->assertNotSame(400, $response->status());
+        $this->assertStringNotContainsString('Unable to parse URI', (string) $response->json('data'));
+    }
+
+    public function test_a_second_start_while_one_is_being_started_is_refused_without_calling_the_dam(): void
+    {
+        // A double click: the first POST holds the lock while it talks to the DAM.
+        $held = Cache::lock("dam-start:{$this->project->id}:{$this->user->id}", 30);
+        $this->assertTrue($held->get());
+
+        try {
+            $this->postAsResearcher("/api/v1/projects/{$this->project->id}/data_access_request/applications")
+                ->assertStatus(409)
+                ->assertJsonPath('data', 'You already have a data access request in progress for this project.');
+        } finally {
+            $held->release();
+        }
+
+        $this->assertCount(0, $this->sent);
     }
 
     public function test_nothing_happens_when_the_dam_is_not_configured(): void
