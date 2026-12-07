@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\V1\DataAccessRequestController;
 use App\Http\Controllers\Api\V1\EmailLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\TestController;
@@ -322,6 +323,18 @@ Route::middleware('auth:api')
         Route::get('/', 'index');
         Route::get('{id}', 'show');
         Route::post('/', 'store');
+    });
+
+// --- DATA ACCESS REQUESTS (HDR UK Data Access Module, docs/INTEGRATIONS/DATA_ACCESS_MODULE.md) ---
+Route::middleware('auth:api')
+    ->prefix('v1')
+    ->controller(DataAccessRequestController::class)
+    ->group(function () {
+        Route::post('projects/{id}/data_access_request', 'show')->whereNumber('id');
+        Route::post('projects/{id}/data_access_request/applications', 'store')->whereNumber('id');
+        Route::post('data_access_module/session', 'session');
+        Route::post('data_access_module/custodian_session', 'custodianSession');
+        Route::post('data_access_module/custodian_settings', 'custodianSettings');
     });
 
 // --- PROJECTS ---
