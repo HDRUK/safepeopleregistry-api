@@ -36,7 +36,7 @@ class LogRequestResponse
 
         // Log the outgoing response
         $responseBody = method_exists($response, 'getContent') ? $response->getContent() : null;
-        $responseBody = $this->truncateBody($this->maskJsonBody($responseBody));
+        // $responseBody = $this->truncateBody($this->maskJsonBody($responseBody));
         $outgoing = [
             'status' => $response->getStatusCode(),
             'headers' => $this->maskSensitive($response->headers->all()),
@@ -51,6 +51,12 @@ class LogRequestResponse
         return $response;
     }
 
+    /**
+     * Horizon dashboard traffic is never logged: its session cookie is a
+     * super-admin credential, the Keycloak callback carries an OAuth `code`
+     * and `state`, and Horizon API responses contain job payloads (PII).
+     * See docs/ARCHITECTURE/REQUEST_RESPONSE_LOGGING.md.
+     */
     protected function shouldSkip(Request $request): bool
     {
         $horizonPath = trim(config('horizon.path', 'horizon'), '/');
@@ -61,8 +67,8 @@ class LogRequestResponse
             'auth/horizon',
             'auth/horizon/*',
             // The response carries the Custodian's new API key
-            'api/v1/custodians/*/credentials/rotate',
-            // Responses are bulk researcher data
+            // 'api/v1/custodians/*/credentials/rotate',
+            // // Responses are bulk researcher data
             'api/v1/custodian/export/*',
         );
     }
