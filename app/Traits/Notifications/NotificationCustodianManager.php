@@ -387,18 +387,18 @@ trait NotificationCustodianManager
         }
     }
 
-    public function notifyOnCredentialsRotated(User $rotatedBy, Custodian $custodian): void
-    {
-        $members = User::whereIn(
-            'custodian_user_id',
-            CustodianUser::where('custodian_id', $custodian->id)->pluck('id')
-        )->get();
+    // public function notifyOnCredentialsRotated(User $rotatedBy, Custodian $custodian): void
+    // {
+    //     $members = User::whereIn(
+    //         'custodian_user_id',
+    //         CustodianUser::where('custodian_id', $custodian->id)->pluck('id')
+    //     )->get();
 
-        foreach ($members as $member) {
-            $for = (int) $member->id === (int) $rotatedBy->id ? 'current_custodian' : 'custodian';
-            Notification::send($member, new CustodianCredentialsRotated($rotatedBy, $for));
-        }
-    }
+    //     foreach ($members as $member) {
+    //         $for = (int) $member->id === (int) $rotatedBy->id ? 'current_custodian' : 'custodian';
+    //         Notification::send($member, new CustodianCredentialsRotated($rotatedBy, $for));
+    //     }
+    // }
 
     // Custodian updated the manual checks configuration
     // send notification to custodians
