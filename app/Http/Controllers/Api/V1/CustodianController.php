@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\Gate;
 use App\Models\ProjectHasOrganisation;
 use App\Models\CustodianHasProjectUser;
 use App\Traits\SearchManagerCollection;
-use App\Traits\Notifications\NotificationCustodianManager;
+// use App\Traits\Notifications\NotificationCustodianManager;
 use App\Models\CustodianWebhookReceiver;
 use RegistryManagementController as RMC;
 use App\Models\CustodianUserHasPermission;
@@ -56,7 +56,7 @@ class CustodianController extends Controller
     use CommonFunctions;
     use Responses;
     use SearchManagerCollection;
-    use NotificationCustodianManager;
+    // use NotificationCustodianManager;
 
     /**
      * @OA\Get(
@@ -770,11 +770,11 @@ class CustodianController extends Controller
                 'organisations',
                 'modelState.state',
                 'custodianHasProjectUser' => fn ($chpuq) => $chpuq
-                                ->where('custodian_id', $custodianId)
-                                ->whereHas('projectHasUser', function ($puq) use ($user) {
-                                    $puq->where('user_digital_ident', $user->registry->digi_ident);
-                                })
-                                ->with(['modelState.state']),
+                    ->where('custodian_id', $custodianId)
+                    ->whereHas('projectHasUser', function ($puq) use ($user) {
+                        $puq->where('user_digital_ident', $user->registry->digi_ident);
+                    })
+                    ->with(['modelState.state']),
             ])
             ->filterByCommon()
             ->paginate((int)$this->getSystemConfig('PER_PAGE'));
@@ -1304,16 +1304,16 @@ class CustodianController extends Controller
         }
 
         $users = User::searchViaRequest()
-                    ->applySorting()
-                    ->with([
-                        'registry.affiliations' => function ($query) use ($organisationId) {
-                            $query->where('organisation_id', $organisationId)
-                                ->with('modelState.state');
-                        },
-                        'registry.affiliations.modelState.state',
-                    ])->whereNotNull('registry_id')->whereHas('registry.affiliations', function ($query) use ($organisationId) {
-                        $query->where('organisation_id', $organisationId)
-                            ->whereHas('modelState.state');
+            ->applySorting()
+            ->with([
+                'registry.affiliations' => function ($query) use ($organisationId) {
+                    $query->where('organisation_id', $organisationId)
+                        ->with('modelState.state');
+                },
+                'registry.affiliations.modelState.state',
+            ])->whereNotNull('registry_id')->whereHas('registry.affiliations', function ($query) use ($organisationId) {
+                $query->where('organisation_id', $organisationId)
+                    ->whereHas('modelState.state');
                     })->paginate((int)$this->getSystemConfig('PER_PAGE'));
 
         if ($users) {
@@ -1360,36 +1360,36 @@ class CustodianController extends Controller
      *      )
      * )
      */
-    public function rotateCredentials(Request $request, int $id): JsonResponse
-    {
-        $user = $request->user();
-        if (!$user instanceof User) {
-            return $this->UnauthorisedResponse();
-        }
+    // public function rotateCredentials(Request $request, int $id): JsonResponse
+    // {
+    //     $user = $request->user();
+    //     if (!$user instanceof User) {
+    //         return $this->UnauthorisedResponse();
+    //     }
 
-        $custodian = Custodian::find($id);
-        if (!$custodian || !Gate::allows('update', $custodian)) {
-            return $this->ForbiddenResponse();
-        }
+        // $custodian = Custodian::find($id);
+        // if (!$custodian || !Gate::allows('update', $custodian)) {
+        //     return $this->ForbiddenResponse();
+        // }
 
-        $custodian->update(['unique_identifier' => Str::random(40)]);
+    //     $custodian->update(['unique_identifier' => Str::random(40)]);
 
-        activity()
-            ->causedBy($user)
-            ->performedOn($custodian)
-            ->event('credentials_rotated')
-            ->useLog('custodian_credentials')
-            ->log('Custodian API key rotated');
+    //     activity()
+    //         ->causedBy($user)
+    //         ->performedOn($custodian)
+    //         ->event('credentials_rotated')
+    //         ->useLog('custodian_credentials')
+    //         ->log('Custodian API key rotated');
 
-        $this->notifyOnCredentialsRotated($user, $custodian);
+    //     $this->notifyOnCredentialsRotated($user, $custodian);
 
-        return $this->OKResponse([
-            'client_id' => $custodian->client_id,
-            'unique_identifier' => $custodian->unique_identifier,
-        ]);
-    }
+    //     return $this->OKResponse([
+    //         'client_id' => $custodian->client_id,
+    //         'unique_identifier' => $custodian->unique_identifier,
+    //     ]);
+    // }
 
-    //Hide from swagger docs
+    // Hide from swagger docs
     public function invite(GetCustodian $request, int $id): JsonResponse
     {
         try {
@@ -1572,10 +1572,10 @@ class CustodianController extends Controller
         $affiliationStatus = $this->getAffiliationStatus($custodianId, $projectUserId);
 
         $response = [
-                'validation_state' => $validationState,
-                'project_status' => $projectStatus,
-                'organisation_status' => $organisationStatus,
-                'affiliation_status' => $affiliationStatus,
+            'validation_state' => $validationState,
+            'project_status' => $projectStatus,
+            'organisation_status' => $organisationStatus,
+            'affiliation_status' => $affiliationStatus,
         ];
 
         return $this->OKResponse($response);
@@ -1585,11 +1585,11 @@ class CustodianController extends Controller
     private function getValidationState(int $custodianId, int $projectUserId)
     {
         $record = CustodianHasProjectUser::with([
-                'modelState.state',
-            ])
-        ->where('custodian_id', $custodianId)
-        ->where('project_has_user_id', $projectUserId)
-        ->first();
+            'modelState.state',
+        ])
+            ->where('custodian_id', $custodianId)
+            ->where('project_has_user_id', $projectUserId)
+            ->first();
 
         return $record->modelState ?? null;
     }
@@ -1600,8 +1600,8 @@ class CustodianController extends Controller
         $records = ProjectHasUser::with([
             'project.modelState.state'
         ])
-        ->where('id', $projectUserId)
-        ->first();
+            ->where('id', $projectUserId)
+            ->first();
 
         return optional($records->project)->modelState ?? null;
     }
@@ -1629,11 +1629,11 @@ class CustodianController extends Controller
     private function getAffiliationStatus(int $custodianId, int $projectUserId)
     {
         $record = CustodianHasProjectUser::with([
-                'projectHasUser.affiliation.modelState.state',
-            ])
-        ->where('custodian_has_project_has_user.custodian_id', $custodianId)
-        ->where('custodian_has_project_has_user.project_has_user_id', $projectUserId)
-        ->first();
+            'projectHasUser.affiliation.modelState.state',
+        ])
+            ->where('custodian_has_project_has_user.custodian_id', $custodianId)
+            ->where('custodian_has_project_has_user.project_has_user_id', $projectUserId)
+            ->first();
 
         return optional($record->projectHasUser)->affiliation->modelState ?? null;
     }
