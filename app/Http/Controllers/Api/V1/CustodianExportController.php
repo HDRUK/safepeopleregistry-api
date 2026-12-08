@@ -59,7 +59,6 @@ class CustodianExportController extends Controller
      *      ),
      *      @OA\Response(response=400, description="Invalid argument(s)"),
      *      @OA\Response(response=401, description="Missing, stale or invalid signature, or the Custodian is disabled"),
-     *      @OA\Response(response=429, description="Rate limit exceeded")
      * )
      */
     public function projects(ExportCustodianData $request): JsonResponse
@@ -160,7 +159,6 @@ class CustodianExportController extends Controller
      *      ),
      *      @OA\Response(response=400, description="Invalid argument(s)"),
      *      @OA\Response(response=401, description="Missing, stale or invalid signature, or the Custodian is disabled"),
-     *      @OA\Response(response=429, description="Rate limit exceeded")
      * )
      */
     public function users(ExportCustodianData $request): JsonResponse
