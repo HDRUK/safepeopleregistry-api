@@ -70,7 +70,7 @@ Route::middleware(['check.custodian.access', 'verify.signed.payload'])->post('v1
 Route::middleware(['check.custodian.access', 'verify.signed.payload'])->post('v1/custodian_users/bulk', [CustodianUserController::class, 'bulkStore']);
 Route::middleware(['check.custodian.access', 'verify.signed.payload'])->post('v1/project_users/bulk', [ProjectController::class, 'bulkInviteProjectUsers']);
 
-Route::middleware(['verify.custodian.signed.request', 'check.custodian.access', 'throttle.verified.custodian'])
+Route::middleware(['verify.custodian.signed.request', 'check.custodian.access'])
     ->prefix('v1/custodian/export')
     ->controller(CustodianExportController::class)
     ->group(function () {
