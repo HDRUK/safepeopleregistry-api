@@ -36,7 +36,6 @@ class LogRequestResponse
 
         // Log the outgoing response
         $responseBody = method_exists($response, 'getContent') ? $response->getContent() : null;
-        // $responseBody = $this->truncateBody($this->maskJsonBody($responseBody));
         $outgoing = [
             'status' => $response->getStatusCode(),
             'headers' => $this->maskSensitive($response->headers->all()),
@@ -66,8 +65,6 @@ class LogRequestResponse
             $horizonPath . '/*',
             'auth/horizon',
             'auth/horizon/*',
-            // The response carries the Custodian's new API key
-            // 'api/v1/custodians/*/credentials/rotate',
             // // Responses are bulk researcher data
             'api/v1/custodian/export/*',
         );
