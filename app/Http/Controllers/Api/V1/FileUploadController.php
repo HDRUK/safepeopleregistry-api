@@ -28,6 +28,7 @@ use App\Http\Requests\FileUploads\GetDownloadFileUpload;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use App\Models\CustodianDeclaration;
+use App\Models\CustodianHasFile;
 
 class FileUploadController extends Controller
 {
@@ -362,7 +363,11 @@ class FileUploadController extends Controller
 
                 }
             } elseif ($isCustodianUpload) {
-                // Linked to the Custodian when the declaration is saved (custodian_declaration_versions.file_id).
+                // Ownership is checked when the declaration is saved, so a Custodian can only publish its own files.
+                CustodianHasFile::create([
+                    'custodian_id' => (int) $input['custodian_id'],
+                    'file_id' => $fileIn->id,
+                ]);
             } else {
                 throw new Exception('Invalid or missing registry ID or organisation ID');
             }

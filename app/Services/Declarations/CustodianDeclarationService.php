@@ -6,6 +6,7 @@ use App\Enums\ValidationCheckAppliesTo;
 use App\Exceptions\DeclarationException;
 use App\Models\CustodianDeclaration;
 use App\Models\CustodianDeclarationVersion;
+use App\Models\CustodianHasFile;
 use App\Models\File;
 use App\Models\User;
 use App\Models\ValidationCheck;
@@ -36,7 +37,7 @@ class CustodianDeclarationService
             ]);
             $declaration->save();
 
-            [$body, $fileId, $hash] = $this->content($data);
+            [$body, $fileId, $hash] = $this->content($declaration, $data);
 
             $current = $declaration->currentVersion;
             if (! $current || $current->content_hash !== $hash || $current->type !== $data['type'] || $current->file_id !== $fileId) {
@@ -79,7 +80,7 @@ class CustodianDeclarationService
     /**
      * @return array{0: ?string, 1: ?int, 2: string} body, file id, content hash
      */
-    private function content(array $data): array
+    private function content(CustodianDeclaration $declaration, array $data): array
     {
         if ($data['type'] === CustodianDeclaration::TYPE_EMBEDDED) {
             $body = str_replace("\r\n", "\n", trim((string) ($data['body'] ?? '')));
@@ -89,6 +90,14 @@ class CustodianDeclarationService
 
         $file = File::find($data['file_id'] ?? null);
         if (! $file || ! $file->isType(File::FILE_TYPE_CUSTODIAN_DECLARATION) || $file->status !== File::FILE_STATUS_PROCESSED) {
+            throw new DeclarationException('file_id', 'Upload a PDF declaration that has finished its virus scan.');
+        }
+
+        // Only the Custodian's own uploads. The file already published is allowed too, so
+        // declarations saved before uploads were linked can still have their settings changed.
+        $isOwn = CustodianHasFile::where(['custodian_id' => $declaration->custodian_id, 'file_id' => $file->id])->exists();
+        $isCurrent = $declaration->currentVersion?->file_id === $file->id;
+        if (! $isOwn && ! $isCurrent) {
             throw new DeclarationException('file_id', 'Upload a PDF declaration that has finished its virus scan.');
         }
 

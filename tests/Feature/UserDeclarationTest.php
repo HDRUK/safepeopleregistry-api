@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CustodianHasFile;
 use App\Models\CustodianUser;
 use App\Models\File;
 use App\Models\User;
@@ -138,7 +139,7 @@ class UserDeclarationTest extends TestCase
 
         $this->as($this->user)->json('POST', $this->signUrl(), ['file_id' => $scan->id])->assertStatus(400);
 
-        $template = $this->makeProcessedFile(File::FILE_TYPE_CUSTODIAN_DECLARATION);
+        $template = $this->makeCustodianDeclarationFile($this->custodianId);
         $this->configureDeclaration($this->custodianId, ['type' => 'pdf', 'body' => null, 'file_id' => $template->id]);
 
         $this->as($this->user)->json('POST', $this->signUrl(), ['signed_name' => $this->fullName($this->user)])->assertStatus(400);
@@ -147,7 +148,7 @@ class UserDeclarationTest extends TestCase
 
     public function test_an_uploaded_scan_must_be_the_users_own_processed_declaration(): void
     {
-        $template = $this->makeProcessedFile(File::FILE_TYPE_CUSTODIAN_DECLARATION);
+        $template = $this->makeCustodianDeclarationFile($this->custodianId);
         $this->configureDeclaration($this->custodianId, ['type' => 'pdf', 'body' => null, 'file_id' => $template->id]);
 
         $someoneElses = $this->makeProcessedFile(File::FILE_TYPE_USER_DECLARATION, $this->otherResearcher()->registry_id);
@@ -200,7 +201,7 @@ class UserDeclarationTest extends TestCase
 
     public function test_a_user_can_sign_a_pdf_declaration_by_uploading_a_scan(): void
     {
-        $template = $this->makeProcessedFile(File::FILE_TYPE_CUSTODIAN_DECLARATION);
+        $template = $this->makeCustodianDeclarationFile($this->custodianId);
         $this->configureDeclaration($this->custodianId, ['type' => 'pdf', 'body' => null, 'file_id' => $template->id]);
         $scan = $this->makeProcessedFile(File::FILE_TYPE_USER_DECLARATION, $this->user->registry_id);
 
@@ -314,7 +315,7 @@ class UserDeclarationTest extends TestCase
 
     public function test_the_pdf_declaration_downloads_the_custodians_file(): void
     {
-        $template = $this->makeProcessedFile(File::FILE_TYPE_CUSTODIAN_DECLARATION);
+        $template = $this->makeCustodianDeclarationFile($this->custodianId);
         $this->configureDeclaration($this->custodianId, ['type' => 'pdf', 'body' => null, 'file_id' => $template->id]);
 
         $response = $this->as($this->user)->get("/api/v1/declarations/{$this->custodianId}/download");
@@ -338,6 +339,23 @@ class UserDeclarationTest extends TestCase
         $this->as($other)->get("/api/v1/registries/{$other->registry_id}/declaration_signatures/{$signature->id}/download")->assertStatus(404);
     }
 
+    public function test_a_signature_whose_file_is_missing_returns_the_standard_not_found_response(): void
+    {
+        $this->configureDeclaration($this->custodianId);
+        $this->as($this->user)->json('POST', $this->signUrl(), ['signed_name' => $this->fullName($this->user)])->assertStatus(201);
+        $signature = UserDeclarationSignature::firstOrFail();
+        Storage::disk($this->scannedDisk())->delete(File::findOrFail($signature->certificate_file_id)->path);
+
+        foreach ([
+            "/api/v1/registries/{$this->user->registry_id}/declaration_signatures/{$signature->id}/download" => $this->user,
+            "/api/v1/custodians/{$this->custodianId}/declaration_signatures/{$signature->id}/download" => $this->custodian_admin,
+        ] as $url => $actor) {
+            $this->as($actor)->get($url)
+                ->assertStatus(404)
+                ->assertExactJson(['message' => 'not found', 'data' => null]);
+        }
+    }
+
     // ---------------------------------------------------------------- uploads through /files
 
     public function test_only_an_admin_of_the_custodian_can_upload_a_declaration_file(): void
@@ -358,6 +376,10 @@ class UserDeclarationTest extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('data.type', File::FILE_TYPE_CUSTODIAN_DECLARATION)
             ->assertJsonPath('data.status', File::FILE_STATUS_PENDING);
+
+        $uploaded = File::where('type', File::FILE_TYPE_CUSTODIAN_DECLARATION)->latest('id')->firstOrFail();
+        $this->assertTrue(CustodianHasFile::where(['custodian_id' => $this->custodianId, 'file_id' => $uploaded->id])->exists());
+        $this->assertSame(1, File::where('type', File::FILE_TYPE_CUSTODIAN_DECLARATION)->count(), 'refused uploads must not be stored');
     }
 
     public function test_custodian_declaration_uploads_are_refused_while_the_flag_is_off(): void

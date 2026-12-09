@@ -4,6 +4,7 @@ namespace Tests\Traits;
 
 use App\Models\Custodian;
 use App\Models\CustodianDeclaration;
+use App\Models\CustodianHasFile;
 use App\Models\CustodianHasProjectUser;
 use App\Models\File;
 use App\Models\Project;
@@ -83,6 +84,17 @@ trait DeclarationFixtures
         if ($registryId) {
             RegistryHasFile::create(['registry_id' => $registryId, 'file_id' => $file->id]);
         }
+
+        return $file;
+    }
+
+    /**
+     * A Custodian's own scanned declaration PDF, linked to the Custodian as an upload would be.
+     */
+    protected function makeCustodianDeclarationFile(int $custodianId, string $status = File::FILE_STATUS_PROCESSED): File
+    {
+        $file = $this->makeProcessedFile(File::FILE_TYPE_CUSTODIAN_DECLARATION, null, $status);
+        CustodianHasFile::create(['custodian_id' => $custodianId, 'file_id' => $file->id]);
 
         return $file;
     }

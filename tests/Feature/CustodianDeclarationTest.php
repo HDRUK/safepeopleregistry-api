@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\CustodianDeclaration;
 use App\Models\CustodianDeclarationVersion;
+use App\Models\CustodianHasFile;
 use App\Models\CustodianUser;
 use App\Models\File;
 use App\Models\UserDeclarationSignature;
@@ -104,7 +105,7 @@ class CustodianDeclarationTest extends TestCase
 
     public function test_pdf_declarations_need_a_processed_custodian_declaration_file(): void
     {
-        $pending = $this->makeProcessedFile(File::FILE_TYPE_CUSTODIAN_DECLARATION, null, File::FILE_STATUS_PENDING);
+        $pending = $this->makeCustodianDeclarationFile($this->custodianId, File::FILE_STATUS_PENDING);
         $wrongType = $this->makeProcessedFile(File::FILE_TYPE_CV);
 
         foreach ([null, $pending->id, $wrongType->id, 999999] as $fileId) {
@@ -114,6 +115,42 @@ class CustodianDeclarationTest extends TestCase
         }
 
         $this->assertFalse(CustodianDeclaration::where('custodian_id', $this->custodianId)->exists());
+    }
+
+    public function test_an_admin_cannot_publish_another_custodians_file(): void
+    {
+        $theirs = $this->makeCustodianDeclarationFile($this->otherCustodian()->id);
+
+        $this->as($this->custodian_admin)
+            ->json('PUT', $this->url(), ['type' => 'pdf', 'file_id' => $theirs->id, 'validity_months' => null, 'requires_manual_check' => false])
+            ->assertStatus(400)
+            ->assertJsonPath('errors.0.field', 'file_id');
+
+        $this->assertFalse(CustodianDeclaration::where('custodian_id', $this->custodianId)->exists());
+    }
+
+    public function test_an_admin_cannot_publish_an_unowned_file(): void
+    {
+        $unowned = $this->makeProcessedFile(File::FILE_TYPE_CUSTODIAN_DECLARATION);
+
+        $this->as($this->custodian_admin)
+            ->json('PUT', $this->url(), ['type' => 'pdf', 'file_id' => $unowned->id, 'validity_months' => null, 'requires_manual_check' => false])
+            ->assertStatus(400);
+    }
+
+    public function test_the_current_pdf_can_be_kept_when_only_the_settings_change(): void
+    {
+        // Covers declarations saved before uploads were linked to their Custodian.
+        $file = $this->makeProcessedFile(File::FILE_TYPE_CUSTODIAN_DECLARATION);
+        CustodianHasFile::create(['custodian_id' => $this->custodianId, 'file_id' => $file->id]);
+        $this->configureDeclaration($this->custodianId, ['type' => 'pdf', 'body' => null, 'file_id' => $file->id]);
+        CustodianHasFile::query()->delete();
+
+        $this->as($this->custodian_admin)
+            ->json('PUT', $this->url(), ['type' => 'pdf', 'file_id' => $file->id, 'validity_months' => 24, 'requires_manual_check' => false])
+            ->assertStatus(200)
+            ->assertJsonPath('data.validity_months', 24)
+            ->assertJsonPath('data.current_version.version', 1);
     }
 
     public function test_validity_must_be_one_of_the_offered_periods(): void
@@ -177,7 +214,7 @@ class CustodianDeclarationTest extends TestCase
 
     public function test_an_admin_can_save_a_pdf_declaration(): void
     {
-        $file = $this->makeProcessedFile(File::FILE_TYPE_CUSTODIAN_DECLARATION);
+        $file = $this->makeCustodianDeclarationFile($this->custodianId);
 
         $this->as($this->custodian_admin)
             ->json('PUT', $this->url(), ['type' => 'pdf', 'file_id' => $file->id, 'validity_months' => null, 'requires_manual_check' => false])

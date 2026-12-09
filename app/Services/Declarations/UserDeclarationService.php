@@ -15,6 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Signing User declarations, and working out a User's status for each Custodian.
@@ -151,6 +152,23 @@ class UserDeclarationService
             ->whereHas('projectHasUser', fn ($q) => $q->where('user_digital_ident', $registry->digi_ident))
             ->exists()
             || UserDeclarationSignature::where(['custodian_id' => $custodianId, 'registry_id' => $registry->id])->exists();
+    }
+
+    /**
+     * The evidence for a signature: the uploaded scan, or the generated certificate.
+     * null when the file is missing, for the caller to turn into a 404.
+     */
+    public function downloadEvidence(UserDeclarationSignature $signature): ?StreamedResponse
+    {
+        $signature->loadMissing(['file', 'certificateFile']);
+        $file = $signature->method === UserDeclarationSignature::METHOD_UPLOAD ? $signature->file : $signature->certificateFile;
+        $disk = Storage::disk(config('speedi.system.scanning_filesystem_disk') . '_scanned');
+
+        if (! $file || ! $disk->exists($file->path)) {
+            return null;
+        }
+
+        return $disk->download($file->path, $file->name, ['Access-Control-Expose-Headers' => 'Content-Disposition']);
     }
 
     // ------------------------------------------------------------------ internals

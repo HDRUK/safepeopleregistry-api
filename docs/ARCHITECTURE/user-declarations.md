@@ -89,7 +89,7 @@ All responses use the standard `{ "message": "success", "data": … }` envelope.
 | GET | `/api/v1/custodians/{custodianId}/registries/{registryId}/declaration` | Any role in that Custodian; the User must be on one of its projects or have signed its declaration | `{ status, declaration: DeclarationVersion \| null, signature: Signature \| null, seal_valid: bool \| null }` |
 | GET | `/api/v1/custodians/{custodianId}/declaration_signatures/{signatureId}/download` | As above | Certificate (typed) or scan (upload) |
 
-A Custodian uploads its PDF through the existing `POST /api/v1/files`: `file`, `file_type=custodian_declaration`, `entity_type=custodian`, `custodian_id`. Only a `CUSTODIAN_ADMIN` of that Custodian may do this.
+A Custodian uploads its PDF through the existing `POST /api/v1/files`: `file`, `file_type=custodian_declaration`, `entity_type=custodian`, `custodian_id`. Only a `CUSTODIAN_ADMIN` of that Custodian may do this. The upload is recorded in `custodian_has_files`, and a save only accepts the Custodian's own files (or the PDF it has already published), so one Custodian can't publish another's file.
 
 ### User endpoints
 

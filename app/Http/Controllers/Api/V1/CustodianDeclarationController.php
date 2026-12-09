@@ -14,7 +14,6 @@ use App\Services\Declarations\UserDeclarationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -184,21 +183,8 @@ class CustodianDeclarationController extends Controller
             ->where('custodian_id', $custodianId)
             ->find($signatureId);
 
-        return $signature ? self::streamSignatureFile($signature) : $this->NotFoundResponse();
-    }
+        $download = $signature ? $this->signatures->downloadEvidence($signature) : null;
 
-    /**
-     * The evidence file for a signature: the uploaded scan, or the generated certificate.
-     */
-    public static function streamSignatureFile(UserDeclarationSignature $signature): Response
-    {
-        $file = $signature->method === UserDeclarationSignature::METHOD_UPLOAD ? $signature->file : $signature->certificateFile;
-        $disk = Storage::disk(config('speedi.system.scanning_filesystem_disk') . '_scanned');
-
-        if (! $file || ! $disk->exists($file->path)) {
-            return response()->json(['message' => 'not found', 'data' => null], 404);
-        }
-
-        return $disk->download($file->path, $file->name, ['Access-Control-Expose-Headers' => 'Content-Disposition']);
+        return $download ?? $this->NotFoundResponse();
     }
 }

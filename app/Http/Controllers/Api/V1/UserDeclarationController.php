@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Declarations\SignUserDeclarationRequest;
 use App\Http\Traits\Responses;
 use App\Models\CustodianDeclaration;
-use App\Models\File;
 use App\Models\Registry;
 use App\Models\UserDeclarationSignature;
 use App\Services\Declarations\DeclarationPdfRenderer;
@@ -250,6 +249,8 @@ class UserDeclarationController extends Controller
             ->where('registry_id', $registryId)
             ->find($signatureId);
 
-        return $signature ? CustodianDeclarationController::streamSignatureFile($signature) : $this->NotFoundResponse();
+        $download = $signature ? $this->service->downloadEvidence($signature) : null;
+
+        return $download ?? $this->NotFoundResponse();
     }
 }
