@@ -2,22 +2,22 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Certificate of signing – {{ $custodian->name }}</title>
+    <title>Certificate of signing – {{ $signature->custodian->name }}</title>
     @include('pdf.partials.declaration-styles')
 </head>
 <body>
     <p class="eyebrow">Safe People Registry</p>
     <h1>User declaration – certificate of signing</h1>
     <table class="meta">
-        <tr><th>Data Custodian</th><td>{{ $custodian->name }}</td></tr>
-        <tr><th>Declaration version</th><td>{{ $version->version }}</td></tr>
+        <tr><th>Data Custodian</th><td>{{ $signature->custodian->name }}</td></tr>
+        <tr><th>Declaration version</th><td>{{ $signature->version->version }}</td></tr>
         <tr><th>Signed by</th><td>{{ $signature->signed_name }}</td></tr>
         <tr><th>Registry ID</th><td>{{ $signature->registry_id }}</td></tr>
         <tr><th>Signed</th><td>{{ $signature->signed_at->utc()->format('j F Y, H:i:s') }} UTC</td></tr>
         <tr><th>Expires</th><td>{{ $signature->expires_at ? $signature->expires_at->utc()->format('j F Y') : 'Does not expire' }}</td></tr>
     </table>
 
-    <div class="body">{{ $version->body }}</div>
+    <div class="body">{{ $signature->version->body }}</div>
 
     <h2>Electronic signature</h2>
     <p class="typed">{{ $signature->signed_name }}</p>

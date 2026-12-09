@@ -29,14 +29,7 @@ class DeclarationPdfRenderer
      */
     public function certificate(UserDeclarationSignature $signature): string
     {
-        $signature->loadMissing(['version', 'custodian', 'user']);
-
-        return $this->render('pdf.user-declaration-certificate', [
-            'signature' => $signature,
-            'custodian' => $signature->custodian,
-            'version' => $signature->version,
-            'user' => $signature->user,
-        ]);
+        return $this->render('pdf.user-declaration-certificate', ['signature' => $signature]);
     }
 
     /**

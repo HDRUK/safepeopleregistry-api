@@ -4,6 +4,7 @@ namespace App\Services\Declarations;
 
 use App\Exceptions\DeclarationException;
 use App\Models\CustodianDeclaration;
+use App\Models\CustodianDeclarationVersion;
 use App\Models\CustodianHasProjectUser;
 use App\Models\File;
 use App\Models\Registry;
@@ -15,7 +16,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Signing User declarations, and working out a User's status for each Custodian.
@@ -156,24 +156,19 @@ class UserDeclarationService
 
     /**
      * The evidence for a signature: the uploaded scan, or the generated certificate.
-     * null when the file is missing, for the caller to turn into a 404.
+     * null when it is missing from the scanned disk.
      */
-    public function downloadEvidence(UserDeclarationSignature $signature): ?StreamedResponse
+    public function evidenceFile(UserDeclarationSignature $signature): ?File
     {
-        $signature->loadMissing(['file', 'certificateFile']);
         $file = $signature->method === UserDeclarationSignature::METHOD_UPLOAD ? $signature->file : $signature->certificateFile;
         $disk = Storage::disk(config('speedi.system.scanning_filesystem_disk') . '_scanned');
 
-        if (! $file || ! $disk->exists($file->path)) {
-            return null;
-        }
-
-        return $disk->download($file->path, $file->name, ['Access-Control-Expose-Headers' => 'Content-Disposition']);
+        return $file && $disk->exists($file->path) ? $file : null;
     }
 
     // ------------------------------------------------------------------ internals
 
-    private function currentVersionOrFail(CustodianDeclaration $declaration)
+    private function currentVersionOrFail(CustodianDeclaration $declaration): CustodianDeclarationVersion
     {
         $version = $declaration->currentVersion;
         if (! $version) {
@@ -186,7 +181,7 @@ class UserDeclarationService
     /**
      * @param array<string, mixed> $attributes
      */
-    private function createSealed(User $user, CustodianDeclaration $declaration, $version, array $attributes, ?string $ip, ?string $userAgent): UserDeclarationSignature
+    private function createSealed(User $user, CustodianDeclaration $declaration, CustodianDeclarationVersion $version, array $attributes, ?string $ip, ?string $userAgent): UserDeclarationSignature
     {
         $signedAt = Carbon::now()->startOfSecond();
 

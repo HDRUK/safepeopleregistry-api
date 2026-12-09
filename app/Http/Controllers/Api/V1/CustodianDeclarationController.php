@@ -14,6 +14,7 @@ use App\Services\Declarations\UserDeclarationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -55,7 +56,7 @@ class CustodianDeclarationController extends Controller
             return $this->ForbiddenResponse();
         }
 
-        $declaration = CustodianDeclaration::where('custodian_id', $custodianId)->first();
+        $declaration = CustodianDeclaration::with('currentVersion.file')->where('custodian_id', $custodianId)->first();
 
         return $this->OKResponse($declaration ? $this->declarations->toApiArray($declaration) : null);
     }
@@ -183,8 +184,12 @@ class CustodianDeclarationController extends Controller
             ->where('custodian_id', $custodianId)
             ->find($signatureId);
 
-        $download = $signature ? $this->signatures->downloadEvidence($signature) : null;
+        $file = $signature ? $this->signatures->evidenceFile($signature) : null;
+        if (! $file) {
+            return $this->NotFoundResponse();
+        }
 
-        return $download ?? $this->NotFoundResponse();
+        return Storage::disk(config('speedi.system.scanning_filesystem_disk') . '_scanned')
+            ->download($file->path, $file->name, ['Access-Control-Expose-Headers' => 'Content-Disposition']);
     }
 }

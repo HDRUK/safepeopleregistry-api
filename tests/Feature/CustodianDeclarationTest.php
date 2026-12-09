@@ -11,6 +11,7 @@ use App\Models\UserDeclarationSignature;
 use App\Models\ValidationCheck;
 use App\Models\ValidationLog;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use KeycloakGuard\ActingAsKeycloakUser;
 use Laravel\Pennant\Feature;
 use Tests\TestCase;
@@ -61,6 +62,16 @@ class CustodianDeclarationTest extends TestCase
 
     // ---------------------------------------------------------------- authorisation (regressions)
 
+    private const NOT_SCANNED = 'This PDF declaration has not passed its virus scan. Wait for the scan to finish, or upload it again.';
+
+    private const NOT_OURS = 'Choose a PDF declaration uploaded by this Custodian.';
+
+    private function savePdf(?int $fileId): TestResponse
+    {
+        return $this->as($this->custodian_admin)
+            ->json('PUT', $this->url(), ['type' => 'pdf', 'file_id' => $fileId, 'validity_months' => null, 'requires_manual_check' => false]);
+    }
+
     public function test_a_custodian_approver_cannot_change_the_declaration(): void
     {
         [$approver] = $this->makeCustodianUserActor($this->custodianId, 'CUSTODIAN_APPROVER');
@@ -103,28 +114,50 @@ class CustodianDeclarationTest extends TestCase
             ->assertStatus(400);
     }
 
-    public function test_pdf_declarations_need_a_processed_custodian_declaration_file(): void
+    public function test_pdf_declarations_need_a_file(): void
     {
-        $pending = $this->makeCustodianDeclarationFile($this->custodianId, File::FILE_STATUS_PENDING);
-        $wrongType = $this->makeProcessedFile(File::FILE_TYPE_CV);
-
-        foreach ([null, $pending->id, $wrongType->id, 999999] as $fileId) {
-            $this->as($this->custodian_admin)
-                ->json('PUT', $this->url(), ['type' => 'pdf', 'file_id' => $fileId, 'validity_months' => null, 'requires_manual_check' => false])
-                ->assertStatus(400);
+        foreach ([null, 999999] as $fileId) {
+            $this->savePdf($fileId)->assertStatus(400)->assertJsonPath('errors.0.field', 'file_id');
         }
 
         $this->assertFalse(CustodianDeclaration::where('custodian_id', $this->custodianId)->exists());
     }
 
+    public function test_a_pdf_that_has_not_passed_its_virus_scan_says_so(): void
+    {
+        foreach ([File::FILE_STATUS_PENDING, File::FILE_STATUS_FAILED] as $status) {
+            $file = $this->makeCustodianDeclarationFile($this->custodianId, $status);
+
+            $this->savePdf($file->id)
+                ->assertStatus(400)
+                ->assertJsonPath('errors.0.field', 'file_id')
+                ->assertJsonPath('errors.0.message', self::NOT_SCANNED);
+        }
+
+        $this->assertFalse(CustodianDeclaration::where('custodian_id', $this->custodianId)->exists());
+    }
+
+    public function test_a_file_that_is_not_a_declaration_is_refused_as_not_this_custodians(): void
+    {
+        $cv = $this->makeProcessedFile(File::FILE_TYPE_CV);
+        CustodianHasFile::create(['custodian_id' => $this->custodianId, 'file_id' => $cv->id]);
+
+        $this->savePdf($cv->id)
+            ->assertStatus(400)
+            ->assertJsonPath('errors.0.message', self::NOT_OURS);
+    }
+
     public function test_an_admin_cannot_publish_another_custodians_file(): void
     {
-        $theirs = $this->makeCustodianDeclarationFile($this->otherCustodian()->id);
+        // Pending, so the reply mustn't reveal its scan status either.
+        foreach ([File::FILE_STATUS_PROCESSED, File::FILE_STATUS_PENDING] as $status) {
+            $theirs = $this->makeCustodianDeclarationFile($this->otherCustodian()->id, $status);
 
-        $this->as($this->custodian_admin)
-            ->json('PUT', $this->url(), ['type' => 'pdf', 'file_id' => $theirs->id, 'validity_months' => null, 'requires_manual_check' => false])
-            ->assertStatus(400)
-            ->assertJsonPath('errors.0.field', 'file_id');
+            $this->savePdf($theirs->id)
+                ->assertStatus(400)
+                ->assertJsonPath('errors.0.field', 'file_id')
+                ->assertJsonPath('errors.0.message', self::NOT_OURS);
+        }
 
         $this->assertFalse(CustodianDeclaration::where('custodian_id', $this->custodianId)->exists());
     }
@@ -133,9 +166,9 @@ class CustodianDeclarationTest extends TestCase
     {
         $unowned = $this->makeProcessedFile(File::FILE_TYPE_CUSTODIAN_DECLARATION);
 
-        $this->as($this->custodian_admin)
-            ->json('PUT', $this->url(), ['type' => 'pdf', 'file_id' => $unowned->id, 'validity_months' => null, 'requires_manual_check' => false])
-            ->assertStatus(400);
+        $this->savePdf($unowned->id)
+            ->assertStatus(400)
+            ->assertJsonPath('errors.0.message', self::NOT_OURS);
     }
 
     public function test_the_current_pdf_can_be_kept_when_only_the_settings_change(): void

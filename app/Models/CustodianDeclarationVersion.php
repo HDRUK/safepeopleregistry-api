@@ -49,6 +49,7 @@ class CustodianDeclarationVersion extends Model
 
     protected $casts = [
         'version' => 'integer',
+        'file_id' => 'integer',
     ];
 
     protected static function booted(): void
@@ -66,6 +67,18 @@ class CustodianDeclarationVersion extends Model
     public function file(): BelongsTo
     {
         return $this->belongsTo(File::class);
+    }
+
+    /**
+     * Whether saving this content would leave the declaration unchanged.
+     *
+     * @param array{type: string, body: ?string, file_id: ?int, content_hash: string} $content
+     */
+    public function hasSameContent(array $content): bool
+    {
+        return $this->type === $content['type']
+            && $this->file_id === $content['file_id']
+            && $this->content_hash === $content['content_hash'];
     }
 
     /**

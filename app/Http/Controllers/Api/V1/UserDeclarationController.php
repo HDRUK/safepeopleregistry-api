@@ -249,8 +249,12 @@ class UserDeclarationController extends Controller
             ->where('registry_id', $registryId)
             ->find($signatureId);
 
-        $download = $signature ? $this->service->downloadEvidence($signature) : null;
+        $file = $signature ? $this->service->evidenceFile($signature) : null;
+        if (! $file) {
+            return $this->NotFoundResponse();
+        }
 
-        return $download ?? $this->NotFoundResponse();
+        return Storage::disk(config('speedi.system.scanning_filesystem_disk') . '_scanned')
+            ->download($file->path, $file->name, ['Access-Control-Expose-Headers' => 'Content-Disposition']);
     }
 }

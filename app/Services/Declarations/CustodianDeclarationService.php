@@ -37,18 +37,20 @@ class CustodianDeclarationService
             ]);
             $declaration->save();
 
-            [$body, $fileId, $hash] = $this->content($declaration, $data);
+            $content = $this->content(
+                $declaration,
+                $data['type'],
+                $data['body'] ?? null,
+                isset($data['file_id']) ? (int) $data['file_id'] : null,
+            );
 
             $current = $declaration->currentVersion;
-            if (! $current || $current->content_hash !== $hash || $current->type !== $data['type'] || $current->file_id !== $fileId) {
+            if (! $current || ! $current->hasSameContent($content)) {
                 $version = CustodianDeclarationVersion::create([
                     'custodian_declaration_id' => $declaration->id,
                     'version' => ((int) $declaration->versions()->max('version')) + 1,
-                    'type' => $data['type'],
-                    'body' => $body,
-                    'file_id' => $fileId,
-                    'content_hash' => $hash,
                     'created_by' => $by?->id,
+                    ...$content,
                 ]);
                 $declaration->current_version_id = $version->id;
                 $declaration->save();
@@ -65,8 +67,6 @@ class CustodianDeclarationService
      */
     public function toApiArray(CustodianDeclaration $declaration): array
     {
-        $declaration->loadMissing('currentVersion.file');
-
         return [
             'id' => $declaration->id,
             'custodian_id' => $declaration->custodian_id,
@@ -78,27 +78,31 @@ class CustodianDeclarationService
     }
 
     /**
-     * @return array{0: ?string, 1: ?int, 2: string} body, file id, content hash
+     * The content of the declaration being saved, in the shape of a version's content columns.
+     *
+     * @return array{type: string, body: ?string, file_id: ?int, content_hash: string}
      */
-    private function content(CustodianDeclaration $declaration, array $data): array
+    private function content(CustodianDeclaration $declaration, string $type, ?string $body, ?int $fileId): array
     {
-        if ($data['type'] === CustodianDeclaration::TYPE_EMBEDDED) {
-            $body = str_replace("\r\n", "\n", trim((string) ($data['body'] ?? '')));
+        if ($type === CustodianDeclaration::TYPE_EMBEDDED) {
+            $body = str_replace("\r\n", "\n", trim((string) $body));
 
-            return [$body, null, hash('sha256', "embedded\n" . $body)];
+            return ['type' => $type, 'body' => $body, 'file_id' => null, 'content_hash' => hash('sha256', "embedded\n" . $body)];
         }
 
-        $file = File::find($data['file_id'] ?? null);
-        if (! $file || ! $file->isType(File::FILE_TYPE_CUSTODIAN_DECLARATION) || $file->status !== File::FILE_STATUS_PROCESSED) {
-            throw new DeclarationException('file_id', 'Upload a PDF declaration that has finished its virus scan.');
+        $file = $fileId ? File::find($fileId) : null;
+
+        // Ownership first, so the reply never reveals anything about another Custodian's file.
+        // The file already published is allowed too, so declarations saved before uploads were
+        // linked to their Custodian can still have their settings changed.
+        $isOwn = $file && CustodianHasFile::where(['custodian_id' => $declaration->custodian_id, 'file_id' => $file->id])->exists();
+        $isCurrent = $file && $declaration->currentVersion?->file_id === $file->id;
+        if (! $file || ! $file->isType(File::FILE_TYPE_CUSTODIAN_DECLARATION) || (! $isOwn && ! $isCurrent)) {
+            throw new DeclarationException('file_id', 'Choose a PDF declaration uploaded by this Custodian.');
         }
 
-        // Only the Custodian's own uploads. The file already published is allowed too, so
-        // declarations saved before uploads were linked can still have their settings changed.
-        $isOwn = CustodianHasFile::where(['custodian_id' => $declaration->custodian_id, 'file_id' => $file->id])->exists();
-        $isCurrent = $declaration->currentVersion?->file_id === $file->id;
-        if (! $isOwn && ! $isCurrent) {
-            throw new DeclarationException('file_id', 'Upload a PDF declaration that has finished its virus scan.');
+        if ($file->status !== File::FILE_STATUS_PROCESSED) {
+            throw new DeclarationException('file_id', 'This PDF declaration has not passed its virus scan. Wait for the scan to finish, or upload it again.');
         }
 
         $disk = Storage::disk(config('speedi.system.scanning_filesystem_disk') . '_scanned');
@@ -106,7 +110,7 @@ class CustodianDeclarationService
             throw new DeclarationException('file_id', 'The uploaded declaration could not be found.');
         }
 
-        return [null, $file->id, hash('sha256', $disk->get($file->path))];
+        return ['type' => $type, 'body' => null, 'file_id' => $file->id, 'content_hash' => hash('sha256', $disk->get($file->path))];
     }
 
     /**
