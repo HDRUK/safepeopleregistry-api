@@ -46,6 +46,8 @@ use App\Http\Controllers\Api\V1\ValidationLogController;
 use App\Http\Controllers\Api\V1\ProjectHasUserController;
 use App\Http\Controllers\Api\V1\ValidationCheckController;
 use App\Http\Controllers\Api\V1\CustodianModelConfigController;
+use App\Http\Controllers\Api\V1\CustodianDeclarationController;
+use App\Http\Controllers\Api\V1\UserDeclarationController;
 use App\Http\Controllers\Api\V1\ValidationLogCommentController;
 use App\Http\Controllers\Api\V1\VendorWebhookReceiverController;
 use App\Http\Controllers\Api\V1\ProjectHasOrganisationController;
@@ -648,6 +650,30 @@ Route::middleware('auth:api')
         Route::delete('{id}', 'destroy');
         Route::get('{custodianId}/decision_models', 'getDecisionModels');
         Route::put('{id}/decision_models', 'updateDecisionModels');
+    });
+
+// --- USER DECLARATIONS --- (docs/ARCHITECTURE/user-declarations.md)
+Route::middleware(['auth:api', 'feature:UserDeclarationsEnabled'])
+    ->prefix('v1')
+    ->group(function () {
+        Route::controller(CustodianDeclarationController::class)->group(function () {
+            Route::get('custodians/{custodianId}/declaration', 'show')->whereNumber('custodianId');
+            Route::put('custodians/{custodianId}/declaration', 'update')->whereNumber('custodianId');
+            Route::get('custodians/{custodianId}/registries/{registryId}/declaration', 'showForRegistry')
+                ->whereNumber(['custodianId', 'registryId']);
+            Route::get('custodians/{custodianId}/declaration_signatures/{signatureId}/download', 'downloadSignature')
+                ->whereNumber(['custodianId', 'signatureId']);
+        });
+
+        Route::controller(UserDeclarationController::class)->group(function () {
+            Route::get('declarations/available', 'available');
+            Route::get('declarations/{custodianId}/download', 'download')->whereNumber('custodianId');
+            Route::get('registries/{registryId}/declarations', 'index')->whereNumber('registryId');
+            Route::get('registries/{registryId}/declarations/{custodianId}', 'show')->whereNumber(['registryId', 'custodianId']);
+            Route::post('registries/{registryId}/declarations/{custodianId}/sign', 'sign')->whereNumber(['registryId', 'custodianId']);
+            Route::get('registries/{registryId}/declaration_signatures/{signatureId}/download', 'downloadSignature')
+                ->whereNumber(['registryId', 'signatureId']);
+        });
     });
 
 // --- PROJECT DETAILS ---

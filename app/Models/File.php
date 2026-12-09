@@ -93,6 +93,10 @@ class File extends Model
     public const FILE_TYPE_CV = 'cv';
     public const FILE_TYPE_TRAINING_EVIDENCE = 'training_evidence';
     public const FILE_TYPE_DECLARATION_SRO = 'declaration_sro';
+    // User declarations: the Custodian's PDF, a User's signed scan, and the generated certificate of signing.
+    public const FILE_TYPE_CUSTODIAN_DECLARATION = 'custodian_declaration';
+    public const FILE_TYPE_USER_DECLARATION = 'user_declaration';
+    public const FILE_TYPE_USER_DECLARATION_CERTIFICATE = 'user_declaration_certificate';
 
     public const FILE_TYPE_CERTIFICATION_CECERTIFIED = 'certification_cecertified';
     public const FILE_TYPE_CERTIFICATION_CEPLUSCERTIFIED = 'certification_cepluscertified';
