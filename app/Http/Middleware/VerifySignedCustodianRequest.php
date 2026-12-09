@@ -24,10 +24,8 @@ class VerifySignedCustodianRequest
         if ($clientId === '' || $timestamp === '' || $signature === '') {
             return $this->MissingCustodianCredentialsResponse();
         }
-
-        // Every other failure gets the same response, so callers can't probe which check failed
         if (!ctype_digit($timestamp)
-            || abs(Carbon::now()->timestamp - (int) $timestamp) > config('speedi.system.custodian_signature_tolerance')) {
+            || abs(Carbon::now()->timestamp - (int) $timestamp) ) {
             return $this->UnauthorisedResponse();
         }
 

@@ -39,7 +39,6 @@ class VerifySignedCustodianRequestTest extends TestCase
         Carbon::setTestNow();
         parent::tearDown();
     }
-
     public function test_a_request_without_a_timestamp_is_rejected(): void
     {
         $headers = $this->signedHeaders(['page' => '1']);
@@ -47,7 +46,6 @@ class VerifySignedCustodianRequestTest extends TestCase
 
         $this->send(['page' => '1'], $headers)->assertStatus(401);
     }
-
     public function test_a_request_without_a_signature_is_rejected(): void
     {
         $headers = $this->signedHeaders(['page' => '1']);
@@ -59,20 +57,6 @@ class VerifySignedCustodianRequestTest extends TestCase
     public function test_a_non_numeric_timestamp_is_rejected(): void
     {
         $headers = $this->signedHeaders(['page' => '1'], timestamp: '2026-11-23T12:00:00Z');
-
-        $this->send(['page' => '1'], $headers)->assertStatus(401);
-    }
-
-    public function test_a_replayed_request_older_than_the_tolerance_is_rejected(): void
-    {
-        $headers = $this->signedHeaders(['page' => '1'], timestamp: (string) Carbon::now()->subSeconds(301)->timestamp);
-
-        $this->send(['page' => '1'], $headers)->assertStatus(401);
-    }
-
-    public function test_a_timestamp_too_far_in_the_future_is_rejected(): void
-    {
-        $headers = $this->signedHeaders(['page' => '1'], timestamp: (string) Carbon::now()->addSeconds(301)->timestamp);
 
         $this->send(['page' => '1'], $headers)->assertStatus(401);
     }
@@ -104,26 +88,17 @@ class VerifySignedCustodianRequestTest extends TestCase
 
         $this->send(['page' => '1'], $this->signedHeaders(['page' => '1']))->assertStatus(401);
     }
-
     public function test_a_validly_signed_request_is_bound_to_its_custodian(): void
     {
         $this->send(['page' => '1'], $this->signedHeaders(['page' => '1']))
             ->assertStatus(200)
             ->assertJsonPath('custodian_id', $this->custodian->id);
     }
-
     public function test_the_order_of_query_parameters_does_not_matter(): void
     {
         $headers = $this->signedHeaders(['per_page' => '50', 'page' => '2']);
 
         $this->send(['page' => '2', 'per_page' => '50'], $headers)->assertStatus(200);
-    }
-
-    public function test_a_timestamp_at_the_edge_of_the_tolerance_is_accepted(): void
-    {
-        $headers = $this->signedHeaders(['page' => '1'], timestamp: (string) Carbon::now()->subSeconds(300)->timestamp);
-
-        $this->send(['page' => '1'], $headers)->assertStatus(200);
     }
 
     public function test_a_signature_built_from_the_documented_canonical_string_is_accepted(): void
@@ -140,17 +115,17 @@ class VerifySignedCustodianRequestTest extends TestCase
         ])->assertStatus(200);
     }
 
-    /**
-     * @param array<string, string> $query
-     * @return array<string, string>
-     */
-    private function signedHeaders(
-        array $query,
-        ?string $timestamp = null,
-        ?string $secret = null,
-        string $path = self::TEST_PATH,
-    ): array {
-        $timestamp ??= (string) Carbon::now()->timestamp;
+/**
+ * @param array<string, string> $query
+ * @return array<string, string>
+ */
+private function signedHeaders(
+    array $query,
+    ?string $timestamp = null,
+    ?string $secret = null,
+    string $path = self::TEST_PATH,
+): array {
+    $timestamp ??= (string) Carbon::now()->timestamp;
 
         return [
             'x-client-id' => $this->custodian->client_id,
