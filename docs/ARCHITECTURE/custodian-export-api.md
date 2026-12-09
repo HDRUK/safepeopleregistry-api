@@ -21,13 +21,13 @@ A Custodian only ever receives its own data. It is identified by its signed cred
 A Custodian signs requests with two values stored on its `Custodian` record and shown on the Home tab of its profile in the portal:
 
 - **Client id** (`client_id`): identifies the Custodian and is sent on every request. It isn't a secret.
-- **Unqiue_identifiery** (`unique_identifier`): the shared secret used to sign requests. Never send it, and keep it out of source control and logs. It is only returned to the Custodian's own admins and members, and to system admins (`CustodianController@show`), and in the response when the key is rotated. The same key signs the Registry's outbound webhooks to the Custodian.
+- **Unqiue_identifier** (`unique_identifier`): the shared secret used to sign requests. Never send it, and keep it out of source control and logs. It is only returned to the Custodian's own admins and members, and to system admins (`CustodianController@show`), and in the response when the key is rotated. The same key signs the Registry's outbound webhooks to the Custodian.
 
 ## Signing a request
 
 Send `x-client-id`, `x-timestamp` (current Unix seconds) and `x-signature`.
 
-`x-signature` is `base64( HMAC-SHA256( canonical string, API key ) )`, using the raw binary digest, not hex. The canonical string is four lines joined by `\n`, with no newline after the last:
+`x-signature` is `HMAC-SHA256( canonical string, API key )`, using the raw binary digest, not hex. The canonical string is four lines joined by `\n`, with no newline after the last:
 
 ```
 {x-timestamp}
@@ -101,28 +101,7 @@ Fields are allow-listed, so nothing is exported unless a resource in `app/Http/R
 - **400:** `page` or `per_page` outside the rules in `ExportCustodianData`. Other query parameters are ignored, not rejected.
 - **401:** missing headers get their own message. An unknown client id, an out-of-window timestamp, a disabled Custodian or a mismatched signature all return the same generic response, so it doesn't reveal whether a client id exists or which check failed. This depends on `verify.custodian.signed.request` being listed before `check.custodian.access` on the export routes, because that middleware's messages do distinguish them. `test_an_unknown_client_id_gets_the_same_response_as_a_bad_signature` fails if the order changes.
 
-## Rotating the API key
-
-Admins and non-read-only members of a Custodian can replace its API key from the portal API (`CustodianController@rotateCredentials`). The response contains the new key.
-
-- The old key stops working immediately, for this API and for every other signed machine-to-machine endpoint.
-- Outbound webhooks are signed with the new key from then on, so update webhook verification at the same time.
-- The client id doesn't change.
-- Every member of the Custodian gets an in-app notification, and the rotation is recorded in the activity log (who and when, never the key).
-
-`CustodianCredentialRotationTest` covers each of these.
-
 ## For Registry engineers
-
-### Middleware order
-
-Laravel sorts middleware using its priority list, so the order listed in `routes/api.php` isn't necessarily the order they run in. Laravel's own `ThrottleRequests` is on that list and gets moved ahead of the custom route middleware. Used for the per-Custodian limit, it would count requests before their signature had been checked, and anyone could use up a Custodian's quota. `ThrottleVerifiedCustodian` isn't on the list, so it runs after `VerifySignedCustodianRequest`.
-
-To see the real order for a route:
-
-```bash
-php artisan tinker --execute='app(\Illuminate\Contracts\Http\Kernel::class); $r = app("router"); $route = collect($r->getRoutes()->getRoutes())->first(fn ($x) => $x->uri() === "api/v1/custodian/export/users"); foreach ($r->gatherRouteMiddleware($route) as $m) { echo (is_string($m) ? $m : get_class($m)) . PHP_EOL; }'
-```
 
 ### Scoping
 
