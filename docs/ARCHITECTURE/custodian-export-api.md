@@ -1,6 +1,6 @@
 # Custodian export API
 
-A Custodian's own server can pull everything the Registry holds that is relevant to it: its projects, the users on them, their profiles, and each user's validation status. It is machine-to-machine only. There is no front end and no logged-in person; requests are signed with the Custodian's API key.
+A Custodian's own server can pull everything the Registry holds that is relevant to it: its projects, the users on them, their profiles, and each user's validation status. It is machine-to-machine only. There is no front end and no logged-in person; requests are signed with the Custodian's unique identifier
 
 A Custodian only ever receives its own data. It is identified by its signed credentials, and no endpoint takes a custodian id, so there's no parameter that could name another Custodian.
 
@@ -12,17 +12,16 @@ A Custodian only ever receives its own data. It is identified by its signed cred
 | Parameters and full response schemas | Swagger, **Custodian Export** tag (generated from `CustodianExportController`) |
 | Accepted query parameters | `App\Http\Requests\Custodians\ExportCustodianData` |
 | Exported fields | `app/Http/Resources/CustodianExport/` (allow-listed) |
-| Signature checks and timestamp window | `App\Http\Middleware\VerifySignedCustodianRequest`, `speedi.system.custodian_signature_tolerance` |
+| Signature checks | `App\Http\Middleware\VerifySignedCustodianRequest`|
 | Canonical string | `App\Http\Traits\HmacSigning::buildCanonicalRequest()` |
-| Rate limit | `App\Http\Middleware\ThrottleVerifiedCustodian`, `speedi.system.custodian_export_rate_limit` |
-| Behaviour, including what must never be exported | `tests/Feature/CustodianExportTest.php`, `VerifySignedCustodianRequestTest.php`, `ThrottleVerifiedCustodianTest.php` |
+| Behaviour, including what must never be exported | `tests/Feature/CustodianExportTest.php`, `VerifySignedCustodianRequestTest.php` |
 
 ## Credentials
 
 A Custodian signs requests with two values stored on its `Custodian` record and shown on the Home tab of its profile in the portal:
 
 - **Client id** (`client_id`): identifies the Custodian and is sent on every request. It isn't a secret.
-- **API key** (`unique_identifier`): the shared secret used to sign requests. Never send it, and keep it out of source control and logs. It is only returned to the Custodian's own admins and members, and to system admins (`CustodianController@show`), and in the response when the key is rotated. The same key signs the Registry's outbound webhooks to the Custodian.
+- **Unqiue_identifiery** (`unique_identifier`): the shared secret used to sign requests. Never send it, and keep it out of source control and logs. It is only returned to the Custodian's own admins and members, and to system admins (`CustodianController@show`), and in the response when the key is rotated. The same key signs the Registry's outbound webhooks to the Custodian.
 
 ## Signing a request
 
@@ -49,7 +48,7 @@ A signature is only valid for that exact method, path and query, and only near t
 
 ### Worked example
 
-API key `EXAMPLEsecretDoNotUse0123456789abcdefghij` (an example only), timestamp `1764000000`, requesting `GET /api/v1/custodian/export/users?per_page=50&page=2`:
+unique_identifier `EXAMPLEsecretDoNotUse0123456789abcdefghij` (an example only), timestamp `1764000000`, requesting `GET /api/v1/custodian/export/users?per_page=50&page=2`:
 
 ```
 canonical   = "1764000000\nGET\n/api/v1/custodian/export/users\npage=2&per_page=50"
@@ -69,7 +68,7 @@ Use these to check an implementation before calling the API. `test_a_signature_b
 
 ```bash
 CLIENT_ID='your-client-id'
-API_KEY='your-api-key'
+UNIQUE_IDENTIFIER='your-unique-identifier'
 BASE_URL='https://registry.example.org'
 REQUEST_PATH='/api/v1/custodian/export/users'
 QUERY='page=2&per_page=50'   # sorted by key
@@ -101,7 +100,6 @@ Fields are allow-listed, so nothing is exported unless a resource in `app/Http/R
 
 - **400:** `page` or `per_page` outside the rules in `ExportCustodianData`. Other query parameters are ignored, not rejected.
 - **401:** missing headers get their own message. An unknown client id, an out-of-window timestamp, a disabled Custodian or a mismatched signature all return the same generic response, so it doesn't reveal whether a client id exists or which check failed. This depends on `verify.custodian.signed.request` being listed before `check.custodian.access` on the export routes, because that middleware's messages do distinguish them. `test_an_unknown_client_id_gets_the_same_response_as_a_bad_signature` fails if the order changes.
-- **429:** the per-Custodian rate limit was exceeded. Wait for the number of seconds in the `Retry-After` header. Only correctly signed requests count towards the limit, so anyone who knows a client id can't use it up.
 
 ## Rotating the API key
 
@@ -118,7 +116,7 @@ Admins and non-read-only members of a Custodian can replace its API key from the
 
 ### Middleware order
 
-Laravel sorts middleware using its priority list, so the order listed in `routes/api.php` isn't necessarily the order they run in. Laravel's own `ThrottleRequests` is on that list and gets moved ahead of the custom route middleware. Used for the per-Custodian limit, it would count requests before their signature had been checked, and anyone could use up a Custodian's quota. `ThrottleVerifiedCustodian` isn't on the list, so it runs after `VerifySignedCustodianRequest`. `ThrottleVerifiedCustodianTest` fails if that ever stops being true.
+Laravel sorts middleware using its priority list, so the order listed in `routes/api.php` isn't necessarily the order they run in. Laravel's own `ThrottleRequests` is on that list and gets moved ahead of the custom route middleware. Used for the per-Custodian limit, it would count requests before their signature had been checked, and anyone could use up a Custodian's quota. `ThrottleVerifiedCustodian` isn't on the list, so it runs after `VerifySignedCustodianRequest`.
 
 To see the real order for a route:
 

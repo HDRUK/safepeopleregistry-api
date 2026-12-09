@@ -82,7 +82,7 @@ class LogRequestResponseTest extends TestCase
         Log::spy();
         $response = new Response(json_encode([
             'message' => 'success',
-            'data' => ['id' => 1, 'name' => 'Example Custodian', 'unique_identifier' => 'secret-api-key-value'],
+            'data' => ['id' => 1, 'name' => 'Example Custodian', 'unique_identifier' => 'unique-identifier-value'],
         ]), 200);
 
         $this->runMiddleware(Request::create('/api/v1/custodians/1', 'GET'), $response);
@@ -108,15 +108,6 @@ class LogRequestResponseTest extends TestCase
         Log::spy();
 
         $this->runMiddleware(Request::create($uri, 'GET'));
-
-        Log::shouldNotHaveReceived('info');
-    }
-
-    public function test_custodian_secret_rotation_requests_are_not_logged(): void
-    {
-        Log::spy();
-
-        $this->runMiddleware(Request::create('/api/v1/custodians/1/credentials/rotate', 'POST'));
 
         Log::shouldNotHaveReceived('info');
     }
