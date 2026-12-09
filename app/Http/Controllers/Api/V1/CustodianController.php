@@ -31,7 +31,6 @@ use Illuminate\Support\Facades\Gate;
 use App\Models\ProjectHasOrganisation;
 use App\Models\CustodianHasProjectUser;
 use App\Traits\SearchManagerCollection;
-// use App\Traits\Notifications\NotificationCustodianManager;
 use App\Models\CustodianWebhookReceiver;
 use RegistryManagementController as RMC;
 use App\Models\CustodianUserHasPermission;
@@ -56,7 +55,6 @@ class CustodianController extends Controller
     use CommonFunctions;
     use Responses;
     use SearchManagerCollection;
-    // use NotificationCustodianManager;
 
     /**
      * @OA\Get(
