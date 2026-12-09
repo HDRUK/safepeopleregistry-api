@@ -45,7 +45,7 @@ class VerifySignedCustodianRequest
         if (!hash_equals($expected, $signature)) {
             return $this->UnauthorisedResponse();
         }
-
+        
         $request->attributes->set('custodian', $custodian);
 
         return $next($request);
