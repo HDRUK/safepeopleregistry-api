@@ -26,6 +26,8 @@ use App\Http\Requests\FileUploads\GetFileUpload;
 use App\Notifications\Organisations\UploadSroDoc;
 use App\Http\Requests\FileUploads\GetDownloadFileUpload;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use App\Models\CustodianDeclaration;
 
 class FileUploadController extends Controller
 {
@@ -227,6 +229,16 @@ class FileUploadController extends Controller
         try {
             $input = $request->all();
 
+            // Custodian uploads are only for User declarations, and only by an admin of that Custodian.
+            $isCustodianUpload = strtolower($input['entity_type'] ?? '') === 'custodian';
+            if ($isCustodianUpload && (
+                ! Feature::active('UserDeclarationsEnabled')
+                || strtolower($input['file_type'] ?? '') !== File::FILE_TYPE_CUSTODIAN_DECLARATION
+                || ! Gate::allows('updateByCustodian', [CustodianDeclaration::class, (int) ($input['custodian_id'] ?? 0)])
+            )) {
+                return $this->ForbiddenResponse();
+            }
+
             $maxFilesize = $this->getSystemConfig('MAX_FILESIZE');
             $supportedTypes = $this->getSystemConfig('SUPPORTED_FILETYPES');
 
@@ -349,6 +361,8 @@ class FileUploadController extends Controller
                         ->log('Upload SRO Declaration Form');
 
                 }
+            } elseif ($isCustodianUpload) {
+                // Linked to the Custodian when the declaration is saved (custodian_declaration_versions.file_id).
             } else {
                 throw new Exception('Invalid or missing registry ID or organisation ID');
             }

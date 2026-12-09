@@ -49,3 +49,11 @@ Route::get('/checking_affiliations', function (Request $request) {
         'message' => 'ok',
     ], 200);
 });
+
+Route::get('/checking_user_declarations', function (Request $request) {
+    Artisan::call('app:checking-user-declarations');
+
+    return response()->json([
+        'message' => 'ok',
+    ], 200);
+});

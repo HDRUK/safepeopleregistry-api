@@ -70,6 +70,9 @@ return [
         'clamav_basic_auth_username' => env('CLAMAV_BASIC_AUTH_USERNAME', ''),
         'clamav_basic_auth_password' => env('CLAMAV_BASIC_AUTH_PASSWORD', ''),
         'training_expire_days' => env('TRAINING_EXPIRE_DAYS', 30),
+        'declaration_expire_days' => env('DECLARATION_EXPIRE_DAYS', 30),
+        // HMAC key sealing User declaration signatures. Falls back to APP_KEY; set a dedicated key when deployed.
+        'declaration_seal_key' => env('DECLARATION_SEAL_KEY'),
         'affiliation_end_warning_days' => env('AFFILIATION_END_WARNING_DAYS', 30),
         'access_revocation_reminder_days' => env('ACCESS_REVOCATION_REMINDER_DAYS', 7),
         'sendgrid_host' => env('SENDGRID_HOST', 'https://api.sendgrid.com'),
