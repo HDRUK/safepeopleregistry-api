@@ -47,7 +47,7 @@ trait HmacSigning
         array $query,
         string $secretKey,
     ): string {
-        return $this->generateBase64RawSignature(
+        return $this->generateSignature(
             $this->buildCanonicalRequest($timestamp, $method, $path, $query),
             $secretKey
         );
