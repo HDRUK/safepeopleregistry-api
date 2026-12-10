@@ -37,5 +37,17 @@ return [
         'redirect' => env('KEYCLOAK_REDIRECT_URL'),
         'base_url' => env('KEYCLOAK_BASE_URL'),
         'realms' => env('KEYCLOAK_REALM'),
-    ]
+    ],
+    // HDR UK Data Access Module (docs/INTEGRATIONS/DATA_ACCESS_MODULE.md). Researchers
+    // complete data access requests for their projects in it. Read by the
+    // DAM SDK's service provider (packages/data-access-module-sdk).
+    'dam' => [
+        'url' => env('DAM_API_URL'),
+        'client_id' => env('DAM_CLIENT_ID'),
+        'secret' => env('DAM_CLIENT_SECRET'),
+        // The DAM tenant SPR uses, and the DAM web app (for custodian set-up;
+        // may contain {tenant}).
+        'tenant' => env('DAM_TENANT', 'spr'),
+        'web_url' => env('DAM_WEB_URL'),
+    ],
 ];

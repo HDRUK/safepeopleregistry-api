@@ -10,6 +10,8 @@ use App\Models\ActionLog;
 use App\Models\Custodian;
 use App\Models\CustodianUser;
 use App\Models\CustodianModelConfig;
+use App\Models\CustodianDeclaration;
+use App\Policies\CustodianDeclarationPolicy;
 use App\Models\Organisation;
 use App\Policies\UserPolicy;
 use App\Policies\ProjectPolicy;
@@ -35,6 +37,7 @@ class AuthServiceProvider extends ServiceProvider
         Custodian::class => CustodianPolicy::class,
         CustodianUser::class => CustodianUserPolicy::class,
         CustodianModelConfig::class => CustodianModelConfigPolicy::class,
+        CustodianDeclaration::class => CustodianDeclarationPolicy::class,
         Organisation::class => OrganisationPolicy::class,
         Project::class => ProjectPolicy::class,
         Registry::class => RegistryPolicy::class,

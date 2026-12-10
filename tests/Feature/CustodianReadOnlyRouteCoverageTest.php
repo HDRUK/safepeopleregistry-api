@@ -27,6 +27,7 @@ class CustodianReadOnlyRouteCoverageTest extends TestCase
     private const COVERED_CONTROLLERS = [
         'ActionLogController',
         'CustodianController',
+        'CustodianDeclarationController',
         'CustodianHasProjectOrganisationController',
         'CustodianHasProjectUserController',
         'CustodianModelConfigController',
@@ -39,6 +40,7 @@ class CustodianReadOnlyRouteCoverageTest extends TestCase
         'ProjectHasUserController',
         'TriggerEmailController',
         'UserController',
+        'UserDeclarationController',
         'ValidationCheckController',
         'ValidationLogCommentController',
         'ValidationLogController',
@@ -62,6 +64,8 @@ class CustodianReadOnlyRouteCoverageTest extends TestCase
         'CustodianUserController@invite',
         'CustodianUserController@store',
         'CustodianUserController@update',
+        // CustodianDeclarationPolicy::updateByCustodian
+        'CustodianDeclarationController@update',
         // CustodianModelConfigPolicy
         'CustodianModelConfigController@destroy',
         'CustodianModelConfigController@store',
@@ -125,6 +129,8 @@ class CustodianReadOnlyRouteCoverageTest extends TestCase
         'OrganisationController@removeDelegate',
         'OrganisationController@resendSroInvite',
         'OrganisationController@update',
+        // CustodianDeclarationPolicy::sign: only the User who owns the registry
+        'UserDeclarationController@sign',
         // UserPolicy::updateEmailFromInvite: admins or unclaimed Organisation users only
         'UserController@updateUserEmailByInviteCode',
     ];
