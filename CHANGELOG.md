@@ -1,3 +1,10 @@
+## [1.41.0](https://github.com/HDRUK/safepeopleregistry-api/compare/v1.40.0...v1.41.0) (2026-12-10)
+
+### ✨ Features
+
+* **REGISTRY-2740:** Implements user declarations (#878) ([fe09462](https://github.com/HDRUK/safepeopleregistry-api/commit/fe094624d9ffa85754041d7b33237a13d92e04c0))
+* **REGISTRY-9999:** DAM integration within SPR. (#877) ([7e06860](https://github.com/HDRUK/safepeopleregistry-api/commit/7e06860c7ca5640dc1964bc532079bee28fd7b89))
+
 ## [1.40.0](https://github.com/HDRUK/safepeopleregistry-api/compare/v1.39.0...v1.40.0) (2026-11-25)
 
 ### ✨ Features
