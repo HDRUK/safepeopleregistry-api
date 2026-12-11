@@ -297,9 +297,9 @@ class QueryController extends Controller
      *                         @OA\Property(property="training_name", type="string", example="Training Name"),
      *                         @OA\Property(property="awarded_at", type="string", example="2024-03-12T13:11:55.000000Z"),
      *                         @OA\Property(property="expires_at", type="string", example="2025-03-12T13:11:55.000000Z"),
-     *                         @OA\Property(property="pro_registration", type="boolean", example="0")
-     *              @OA\property(property="affiliations", type="array",
-     *                     description='Affiliation records linked to the registry',
+     *                         @OA\Property(property="pro_registration", type="boolean", example="0"),
+     *                  @OA\property(property="affiliations", type="array",
+     *                     description="Affiliation records linked to the registry",
      *                      @OA\Items(
      *                      @OA\Property(property="organisation", type="string", example="Organisation Name"),
      *                      @OA\Property(property="relationship", type="string", example="Relationship"),
