@@ -424,7 +424,8 @@ class QueryController extends Controller
 
             $payload['users'][] =
             [
-                // List is deliberately limited to only the required fields for the API consumer, as full user records can be quite large and contain sensitive or redundant information
+                // List is deliberately limited to only the required fields for the API consumer, 
+                // as full user records can be quite large and contain sensitive or redundant information
                 'name' => $user->name,
                 'email' => $user->email,
                 'orcid' => $user->orc_id,
