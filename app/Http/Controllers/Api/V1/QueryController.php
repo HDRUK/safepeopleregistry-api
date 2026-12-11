@@ -290,7 +290,7 @@ class QueryController extends Controller
      *                          @OA\Property(property="orc_id", type="string", nullable=true, example=null),
      *                          @OA\Property(property="identity_success", ref="#/components/schemas/Identity", nullable=true)
      *                  ),
-     *                  @OA\property(property='trainings', type='array',
+     *                  @OA\property(property="trainings", type='array',
      *                      description='Training records linked to the registry',
      *                      @OA\Items(
      *                         @OA\Property(property="provider", type="string", example="Training Provider"),
@@ -298,7 +298,7 @@ class QueryController extends Controller
      *                         @OA\Property(property="awarded_at", type="string", example="2024-03-12T13:11:55.000000Z"),
      *                         @OA\Property(property="expires_at", type="string", example="2025-03-12T13:11:55.000000Z"),
      *                         @OA\Property(property="pro_registration", type="boolean", example="0")
-     *              @OA\property(property='affiliations', type='array',
+     *              @OA\property(property="affiliations", type='array',
      *                     description='Affiliation records linked to the registry',
      *                      @OA\Items(
      *                      @OA\Property(property="organisation", type="string", example="Organisation Name"),
