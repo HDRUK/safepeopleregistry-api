@@ -505,18 +505,18 @@ class QueryController extends Controller
     {
         $payload = [];
         $custodianKey = $request->header('x-client-id', null);
-        if (!$custodianKey) {
-            return response()->json([
-                'message' => 'you must provide your Custodian key',
-            ], Response::HTTP_UNAUTHORIZED);
-        }
+        // if (!$custodianKey) {
+        //     return response()->json([
+        //         'message' => 'you must provide your Custodian key',
+        //     ], Response::HTTP_UNAUTHORIZED);
+        // }
 
         $custodian = Custodian::where('client_id', $custodianKey)->first();
-        if (! $custodian) {
-            return response()->json([
-                'message' => 'no known custodian matches the credentials provided',
-            ], Response::HTTP_UNAUTHORIZED);
-        }
+        // if (! $custodian) {
+        //     return response()->json([
+        //         'message' => 'no known custodian matches the credentials provided',
+        //     ], Response::HTTP_UNAUTHORIZED);
+        // }
 
         $cpus = CustodianHasProjectUser::where('custodian_id', $custodian->id)->get();
 
@@ -567,7 +567,6 @@ class QueryController extends Controller
             $projectResults = $projects->map(function ($project) {
                 return [
                     'project_title' => $project->title,
-                    'project_description' => $project->description,
                     'project_start_date' => $project->start_date,
                     'project_end_date' => $project->end_date,
                     'latest_approval_date' => $project->latest_approval_date,
