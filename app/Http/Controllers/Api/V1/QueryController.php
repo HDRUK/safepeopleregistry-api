@@ -207,7 +207,6 @@ class QueryController extends Controller
             $historyResults[] = $history;
         }
         $payload['registry']['history'] = $historyResults;
-        error_log("History Results: " . json_encode($historyResults));
 
         $projectHasUserIds = ProjectHasUser::where('user_digital_ident', $registry->digi_ident)->pluck('id')->toArray();
         $linkedChPUs = CustodianHasProjectUser::where(['custodian_id' => $custodian->id])->whereIn('project_has_user_id', $projectHasUserIds)
