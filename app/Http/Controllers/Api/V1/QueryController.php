@@ -142,6 +142,8 @@ class QueryController extends Controller
      *      )
      *  )
      */
+// Development notes for an extract everything endpoint: 1) Validate the request as is currently done in the query function. 2) get the custodian and find all related users 
+
     public function query(Request $request): JsonResponse
     {
         $input = $request->all();
@@ -207,7 +209,8 @@ class QueryController extends Controller
             $historyResults[] = $history;
         }
         $payload['registry']['history'] = $historyResults;
-
+        error_log("History Results: " . json_encode($historyResults));
+        
         $projectHasUserIds = ProjectHasUser::where('user_digital_ident', $registry->digi_ident)->pluck('id')->toArray();
         $linkedChPUs = CustodianHasProjectUser::where(['custodian_id' => $custodian->id])->whereIn('project_has_user_id', $projectHasUserIds)
             ->with(['projectHasUser.project' => function ($query) {
@@ -231,5 +234,111 @@ class QueryController extends Controller
         }
 
         throw new NotFoundException();
+    }
+
+public function queryAllUsers(Request $request): JsonResponse
+    {
+        $payload = [];
+        $custodianKey = $request->header('x-client-id', null);
+        if (!$custodianKey) {
+            return response()->json([
+                'message' => 'you must provide your Custodian key',
+            ], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $custodian = Custodian::where('client_id', $custodianKey)->first();
+        if (! $custodian) {
+            return response()->json([
+                'message' => 'no known custodian matches the credentials provided',
+            ], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $cpus = CustodianHasProjectUser::where('custodian_id', $custodian->id)->get();
+
+        $registryIds = $cpus->pluck('project_has_user_id')->toArray();
+        $registries = Registry::whereIn('id', $registryIds)->get();
+
+        $userIds = $registries->pluck('id')->toArray();
+        $users = User::whereIn('registry_id', $userIds)->get();
+
+        foreach ($users as $user) {
+            $identity = Identity::where('registry_id', $user->registry_id)->first();
+
+            $trainingIds = RegistryHasTraining::where('registry_id', $user->registry_id)->pluck('training_id')->toArray();
+            $trainings = Training::whereIn('id', $trainingIds)->get();
+            $trainingResults = $trainings->map(function ($training) {
+                return [
+                'provider' => $training->provider,
+                'training_name' => $training->training_name,
+                'awarded_at' => $training->awarded_at,
+                'expires_at' => $training->expires_at,
+                'pro_registration' => $training->pro_registration,
+                ];
+                })->toArray();
+
+            $historyIds = DB::table('registry_has_histories')->where('registry_id', $user->registry_id)->pluck('history_id')->toArray();
+            $histories = History::whereIn('id', $historyIds)->get();
+
+            $affiliationIds = $histories->pluck('affiliation_id')->toArray();
+            $affiliations = Affiliation::whereIn('id', $affiliationIds)->get();
+
+            $affiliationResults = $affiliations->map(function ($affiliation) {
+                return [
+                    'organisation' => $affiliation->organisation->organisation_name ?? null,
+                    'relationship' => $affiliation->relationship,
+                    'department' => $affiliation->department,
+                    'role' => $affiliation->role,
+                    'from' => $affiliation->from,
+                    'to' => $affiliation->to,
+                    'current_employer' => $affiliation->current_employer,
+                    'is_verified' => $affiliation->is_verified,
+                    'left_at' => $affiliation->left_at,
+                ];
+            })->toArray();
+
+            $projectIds = $histories->pluck('project_id')->toArray();
+            $projects = Project::whereIn('id', $projectIds)->get();
+
+            $projectResults = $projects->map(function ($project) {
+                return [
+                    'project_title' => $project->title,
+                    'project_description' => $project->description,
+                    'project_start_date' => $project->start_date,
+                    'project_end_date' => $project->end_date,
+                    'latest_approval_date' => $project->latest_approval_date,
+                ];
+            })->toArray();
+
+            $accreditationIds = $histories->pluck('accreditation_id')->toArray();
+            $accreditations = DB::table('accreditations')->whereIn('id',$accreditationIds)->get();
+
+            $accreditationResults = $accreditations->map(function ($accreditation) {
+                return [
+                    'accreditation_name' => $accreditation->associated_accreditation_name,
+                    'accreditation_id' => $accreditation->id_string,
+                    'issue_date' => $accreditation->issue_date,
+                    'expiry_date' => $accreditation->expiry_date,
+                ];
+            })->toArray();
+ 
+  
+            $payload['users'][] =
+            [
+                // List is deliberately limited to only the required fields for the API consumer, as full user records can be quite large and contain sensitive or redundant information
+                'name' => $user->name,
+                'email' => $user->email,
+                'orcid' => $user->orc_id,
+                'identity_success' => $identity ? true : false,
+                'trainings' => $trainingResults,
+                'affiliations' => $affiliationResults,
+                'projects' => $projectResults,
+                'accreditations' => $accreditationResults
+            ];
+        }
+
+        return response()->json([
+            'message' => 'success',
+            'data' => $payload,
+        ], 200);
     }
 }
