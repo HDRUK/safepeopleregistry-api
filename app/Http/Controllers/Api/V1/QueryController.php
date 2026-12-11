@@ -291,7 +291,7 @@ class QueryController extends Controller
      *                          @OA\Property(property="identity_success", ref="#/components/schemas/Identity", nullable=true)
      *                  ),
      *                  @OA\property(property="trainings", type="array",
-     *                      description='Training records linked to the registry',
+     *                      description="Training records linked to the registry",
      *                      @OA\Items(
      *                         @OA\Property(property="provider", type="string", example="Training Provider"),
      *                         @OA\Property(property="training_name", type="string", example="Training Name"),
