@@ -505,18 +505,8 @@ class QueryController extends Controller
     {
         $payload = [];
         $custodianKey = $request->header('x-client-id', null);
-        // if (!$custodianKey) {
-        //     return response()->json([
-        //         'message' => 'you must provide your Custodian key',
-        //     ], Response::HTTP_UNAUTHORIZED);
-        // }
-
+        
         $custodian = Custodian::where('client_id', $custodianKey)->first();
-        // if (! $custodian) {
-        //     return response()->json([
-        //         'message' => 'no known custodian matches the credentials provided',
-        //     ], Response::HTTP_UNAUTHORIZED);
-        // }
 
         $cpus = CustodianHasProjectUser::where('custodian_id', $custodian->id)->get();
 
