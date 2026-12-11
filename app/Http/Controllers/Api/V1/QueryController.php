@@ -236,7 +236,7 @@ class QueryController extends Controller
 
 /**
  * @OA\Post(
- *     path="/api/v1/query/all/users",
+ *     path="/api/v1/query/users",
  *     operationId="queryQueryAllUsers",
  *     summary="Query the registry for all user information linked to the requesting custodian",
  *     description="Query the registry for all user information linked to the requesting custodian. Authenticated via x-client-id/x-signature headers (Custodian client credential + HMAC-signed payload), not a bearer token.",
@@ -505,7 +505,7 @@ class QueryController extends Controller
     {
         $payload = [];
         $custodianKey = $request->header('x-client-id', null);
-        
+
         $custodian = Custodian::where('client_id', $custodianKey)->first();
 
         $cpus = CustodianHasProjectUser::where('custodian_id', $custodian->id)->get();
