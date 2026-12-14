@@ -1882,13 +1882,9 @@ class OrganisationController extends Controller
             }
             $delegates = User::with('departments')
             ->select('users.*')
-            ->selectSub(function ($query) use ($organisationId) {
-                $query->from('pending_invites')
-                    ->select('status')
-                    ->whereColumn('pending_invites.user_id', 'users.id')
-                    ->where('organisation_id', $organisationId)
-                    ->limit(1);
-            }, 'invite_status')
+            ->tap(fn ($query) => PendingInvite::addTeamStatusColumns($query, fn ($invites) => $invites
+                ->whereColumn('pending_invites.user_id', 'users.id')
+                ->where('pending_invites.organisation_id', $organisationId)))
             ->where('organisation_id', $organisationId)
             ->delegates()
             ->get();

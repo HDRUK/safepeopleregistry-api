@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Traits\FilterManager;
 use App\Traits\SearchManager;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -153,5 +155,39 @@ class PendingInvite extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * Adds invite_status and status_changed_at to a list of team members, from each member's
+     * team invite. $scopeToMember narrows pending_invites to one member's team invites,
+     * correlated with the outer query. Both are null if the member has not been invited.
+     *
+     * A completed invite wins over a newer pending one: registering completes the user's
+     * oldest invite (AuthController::acceptInvite), so a member invited twice who then
+     * registered would otherwise show as still invited. Then the newest invite wins.
+     *
+     * status_changed_at is when the invite was accepted, else last sent, else created.
+     *
+     * @template TModel of Model
+     * @param Builder<TModel> $members
+     * @param Closure(Builder<self>): mixed $scopeToMember
+     * @return Builder<TModel>
+     */
+    public static function addTeamStatusColumns(Builder $members, Closure $scopeToMember): Builder
+    {
+        $memberInvite = self::query()
+            ->tap($scopeToMember)
+            ->orderByRaw('CASE WHEN pending_invites.status = ? THEN 0 ELSE 1 END', [self::STATE_COMPLETE])
+            ->orderByDesc('pending_invites.id')
+            ->limit(1);
+
+        return $members
+            ->addSelect([
+                'invite_status' => (clone $memberInvite)->select('pending_invites.status'),
+                'status_changed_at' => (clone $memberInvite)->selectRaw(
+                    'COALESCE(pending_invites.invite_accepted_at, pending_invites.invite_sent_at, pending_invites.created_at)'
+                ),
+            ])
+            ->withCasts(['status_changed_at' => 'datetime']);
     }
 }
