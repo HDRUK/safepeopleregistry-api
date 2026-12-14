@@ -27,7 +27,9 @@ invites that belong to one member:
   `POST /custodian_users/invite/{id}` sets that link when it creates the unclaimed user.
   Invites with an `organisation_id` are excluded, because they are to an organisation or
   project, not to the team.
-- **Delegate:** the user's invites to this organisation.
+- **Delegate:** the user's invites to this organisation. Invites with a `project_id` are
+  excluded: they are sponsorship requests about a project, and are marked `COMPLETE` when
+  the sponsorship is decided, not when the delegate registers.
 
 If the member has more than one such invite, a `COMPLETE` one wins over a `PENDING` one,
 then the newest wins. The `COMPLETE` rule matters because registering

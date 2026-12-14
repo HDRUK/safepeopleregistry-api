@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Organisation;
 use App\Models\PendingInvite;
+use App\Models\Project;
 use App\Models\User;
 use Carbon\Carbon;
 use KeycloakGuard\ActingAsKeycloakUser;
@@ -97,6 +98,14 @@ class OrganisationDelegatesTest extends TestCase
             'organisation_id' => Organisation::factory()->create()->id,
             'status' => PendingInvite::STATE_COMPLETE,
             'invite_sent_at' => Carbon::parse('2026-06-09'),
+        ]);
+        PendingInvite::create([
+            'user_id' => $delegate->id,
+            'organisation_id' => $organisation->id,
+            'project_id' => Project::factory()->create()->id,
+            'type' => 'sponsorship_request',
+            'status' => PendingInvite::STATE_COMPLETE,
+            'invite_sent_at' => Carbon::parse('2026-06-10'),
         ]);
 
         $response = $this->actingAs($this->admin)
