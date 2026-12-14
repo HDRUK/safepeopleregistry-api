@@ -517,31 +517,29 @@ class QueryController extends Controller
         $userDigitalIdents = $projectHasUsers->pluck('user_digital_ident')->unique()->filter()->values();
 
         $registryIds = Registry::whereIn('digi_ident', $userDigitalIdents)->get()->pluck('id');
-
-        // $registryIds = $registries->pluck('id');
-
+        
         $users = User::whereIn('registry_id', $registryIds)->get();
 
         foreach ($users as $user) {
             $identity = Identity::where('registry_id', $user->registry_id)->first();
 
-            $userProjectIds = $projectHasUsers->where('user_digital_ident', $identity?->digi_ident)->pluck('project_id')->unique()->filter()->values();
-
+            $registry = Registry::find($user->registry_id);
+            $userDigitalIdent = $registry?->digi_ident;
+            $userProjectIds = $projectHasUsers->where('user_digital_ident', $userDigitalIdent)->pluck('project_id')->unique()->filter()->values()->toArray();
             $trainingIds = RegistryHasTraining::where('registry_id', $user->registry_id)->pluck('training_id')->toArray();
             $trainings = Training::whereIn('id', $trainingIds)->get();
             $trainingResults = $trainings->map(function ($training) {
                 return [
-                'provider' => $training->provider,
-                'training_name' => $training->training_name,
-                'awarded_at' => $training->awarded_at,
-                'expires_at' => $training->expires_at,
-                'pro_registration' => $training->pro_registration,
+                    'provider' => $training->provider,
+                    'training_name' => $training->training_name,
+                    'awarded_at' => $training->awarded_at,
+                    'expires_at' => $training->expires_at,
+                    'pro_registration' => $training->pro_registration,
                 ];
             })->toArray();
 
-        $historyIds = DB::table('registry_has_histories')->where('registry_id', $user->registry_id)->pluck('history_id');
-        
-        $histories = History::whereIn('id', $historyIds)->get();
+            $historyIds = DB::table('registry_has_histories')->where('registry_id', $user->registry_id)->pluck('history_id');
+            $histories = History::whereIn('id', $historyIds)->get();
 
             $affiliationIds = $histories->pluck('affiliation_id')->toArray();
             $affiliations = Affiliation::whereIn('id', $affiliationIds)->get();
