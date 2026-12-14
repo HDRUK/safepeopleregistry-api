@@ -470,9 +470,9 @@ class QueryController extends Controller
  *                             description="Accreditation records linked to the registry",
  *                             @OA\Items(
  *                                 @OA\Property(
- *                                     property="accreditation_name",
+ *                                     property="accreditating_organisation",
  *                                     type="string",
- *                                     example="Accreditation Name"
+ *                                     example="Accrediting Organisation"
  *                                 ),
  *                                 @OA\Property(
  *                                     property="accreditation_id",
@@ -552,6 +552,13 @@ class QueryController extends Controller
                     'left_at' => $affiliation->left_at,
                 ];
             })->toArray();
+
+            $projectHasUserIds = ProjectHasUser::where('user_digital_ident', $identity->digi_ident)->pluck('id')->toArray();
+            error_log('ProjectHasUser IDs: ' . implode(', ', $projectHasUserIds));
+        // $linkedChPUs = CustodianHasProjectUser::where(['custodian_id' => $custodian->id])->whereIn('project_has_user_id', $projectHasUserIds)
+        //     ->with(['projectHasUser.project' => function ($query) {
+        //         $query->select(['id', 'title']);
+        //     }])->get();
 
             $projectIds = $histories->pluck('project_id')->toArray();
             $projects = Project::whereIn('id', $projectIds)->get();
