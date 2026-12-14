@@ -515,61 +515,111 @@ class QueryController extends Controller
 
         $registryIds = $registries->keys();
         
-        $users = User::whereIn('registry_id', $registryIds)->get();
+        // $users = User::whereIn('registry_id', $registryIds)->get();
+
+            $users = User::whereIn('registry_id', $registryIds)
+        ->with([
+            'registry.identity',
+            'registry.trainings',
+            'registry.accreditations',
+        ])
+        ->get();
+
+        $allRegistryIds = $users->pluck('registry_id')->unique();
+
+        $histories = DB::table('registry_has_histories')
+            ->whereIn('registry_id', $allRegistryIds)
+            ->get();
+
+        // Fetch all required affiliations
+        $affiliationIds = $histories
+        ->pluck('affiliation_id')
+        ->unique()
+        ->filter();
+
+        $affiliations = Affiliation::whereIn('id', $affiliationIds)
+        ->with('organisation')
+        ->get()
+        ->keyBy('id');
+
+            $allProjectIds = $projectHasUsers
+        ->pluck('project_id')
+        ->unique()
+        ->filter()
+        ->values();
+
+    $projects = Project::whereIn('id', $allProjectIds)
+        ->get()
+        ->keyBy('id');
+
 
         foreach ($users as $user) {
-            $identity = Identity::where('registry_id', $user->registry_id)->first();
 
-            $registry = $registries->get($user->registry_id);
+            $registry = $user->registry;
+            // $identity = Identity::where('registry_id', $user->registry_id)->first();
+
+            // $registry = $registries->get($user->registry_id);
             $userDigitalIdent = $registry?->digi_ident;
             $userProjectIds = $projectHasUsers->where('user_digital_ident', $userDigitalIdent)->pluck('project_id')->unique()->filter()->values()->toArray();
-            $trainingIds = RegistryHasTraining::where('registry_id', $user->registry_id)->pluck('training_id')->toArray();
-            $trainings = Training::whereIn('id', $trainingIds)->get();
-            $trainingResults = $trainings->map(function ($training) {
-                return [
-                    'provider' => $training->provider,
-                    'training_name' => $training->training_name,
-                    'awarded_at' => $training->awarded_at,
-                    'expires_at' => $training->expires_at,
-                    'pro_registration' => $training->pro_registration,
-                ];
+            $userProjects = $projects->only($userProjectIds);
+
+            // $trainingIds = RegistryHasTraining::where('registry_id', $user->registry_id)->pluck('training_id')->toArray();
+            // $trainings = Training::whereIn('id', $trainingIds)->get();
+
+            $trainingResults = $registry->trainings->map(function ($training) {
+            return [
+                'provider' => $training->provider,
+                'training_name' => $training->training_name,
+                'awarded_at' => $training->awarded_at,
+                'expires_at' => $training->expires_at,
+                'pro_registration' => $training->pro_registration,
+            ];
             })->toArray();
 
-            $historyIds = DB::table('registry_has_histories')->where('registry_id', $user->registry_id)->pluck('history_id');
-            $histories = History::whereIn('id', $historyIds)->get();
+            $userHistoryIds = $histories
+                ->where('registry_id', $user->registry_id)
+                ->pluck('history_id');
 
-            $affiliationIds = $histories->pluck('affiliation_id')->toArray();
-            $affiliations = Affiliation::whereIn('id', $affiliationIds)->get();
+            // $historyIds = DB::table('registry_has_histories')->where('registry_id', $user->registry_id)->pluck('history_id');
+            // $histories = History::whereIn('id', $historyIds)->get();
 
-            $affiliationResults = $affiliations->map(function ($affiliation) {
-                return [
-                    'organisation' => $affiliation->organisation->organisation_name ?? null,
-                    'relationship' => $affiliation->relationship,
-                    'department' => $affiliation->department,
-                    'role' => $affiliation->role,
-                    'from' => $affiliation->from,
-                    'to' => $affiliation->to,
-                    'current_employer' => $affiliation->current_employer,
-                    'is_verified' => $affiliation->is_verified,
-                    'left_at' => $affiliation->left_at,
+            // $affiliationIds = $histories->pluck('affiliation_id')->toArray();
+            // $affiliations = Affiliation::whereIn('id', $affiliationIds)->get();
+
+            $userAffiliationIds = History::whereIn('id', $userHistoryIds)
+                ->pluck('affiliation_id')
+                ->unique();
+
+            $userAffiliations = $affiliations->only(
+            $userAffiliationIds->toArray()
+            );
+
+            $affiliationResults = $userAffiliations->map(function ($affiliation) {
+            return [
+                'organisation' => $affiliation->organisation?->organisation_name,
+                'relationship' => $affiliation->relationship,
+                'department' => $affiliation->department,
+                'role' => $affiliation->role,
+                'from' => $affiliation->from,
+                'to' => $affiliation->to,
+                'current_employer' => $affiliation->current_employer,
+                'is_verified' => $affiliation->is_verified,
+                'left_at' => $affiliation->left_at,
                 ];
-            })->toArray();
+                })->values()->toArray();
 
-            $projects = Project::whereIn('id', $userProjectIds)->get();
 
-            $projectResults = $projects->map(function ($project) {
-                return [
-                    'project_title' => $project->title,
-                    'project_start_date' => $project->start_date,
-                    'project_end_date' => $project->end_date,
-                    'latest_approval_date' => $project->latest_approval_date,
-                ];
-            })->toArray();
+        $projectResults = $userProjects->map(function ($project) {
+            return [
+                'project_title' => $project->title,
+                'project_start_date' => $project->start_date,
+                'project_end_date' => $project->end_date,
+                'latest_approval_date' => $project->latest_approval_date,
+            ];
+        })->toArray();
 
-            $accreditationIds = DB::table('registry_has_accreditations')->where('registry_id', $user->registry_id)->pluck('accreditation_id')->toArray();
-            $accreditations = DB::table('accreditations')->whereIn('id', $accreditationIds)->get();
-
-            $accreditationResults = $accreditations->map(function ($accreditation) {
+            $accreditationResults = $registry->accreditations
+            ->map(function ($accreditation) {
                 return [
                     'accrediting_organisation' => $accreditation->associated_organisation_name,
                     'accreditation_id' => $accreditation->id_string,
@@ -577,7 +627,6 @@ class QueryController extends Controller
                     'expiry_date' => $accreditation->expiry_date,
                 ];
             })->toArray();
-
             $payload['users'][] =
             [
                 // List is deliberately limited to only the required fields for the API consumer, 
@@ -585,7 +634,7 @@ class QueryController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'orcid' => $user->orc_id,
-                'identity_success' => $identity ? true : false,
+                'identity_success' => $registry?->identity !== null,
                 'trainings' => $trainingResults,
                 'affiliations' => $affiliationResults,
                 'projects' => $projectResults,
