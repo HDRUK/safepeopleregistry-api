@@ -510,16 +510,22 @@ class QueryController extends Controller
 
         $custodian = Custodian::where('client_id', $custodianKey)->first();
 
-        $cpus = CustodianHasProjectUser::where('custodian_id', $custodian->id)->get();
+        $projectHasUserIds = CustodianHasProjectUser::where('custodian_id',$custodian->id)->pluck('project_has_user_id');
 
-        $registryIds = $cpus->pluck('project_has_user_id')->toArray();
-        $registries = Registry::whereIn('id', $registryIds)->get();
+        $projectHasUsers = ProjectHasUser::whereIn('id',$projectHasUserIds)->get();
 
-        $userIds = $registries->pluck('id')->toArray();
-        $users = User::whereIn('registry_id', $userIds)->get();
+        $userDigitalIdents = $projectHasUsers->pluck('user_digital_ident')->unique()->filter()->values();
+
+        $registryIds = Registry::whereIn('digi_ident', $userDigitalIdents)->get()->pluck('id');
+
+        // $registryIds = $registries->pluck('id');
+
+        $users = User::whereIn('registry_id', $registryIds)->get();
 
         foreach ($users as $user) {
             $identity = Identity::where('registry_id', $user->registry_id)->first();
+
+            $userProjectIds = $projectHasUsers->where('user_digital_ident', $identity?->digi_ident)->pluck('project_id')->unique()->filter()->values();
 
             $trainingIds = RegistryHasTraining::where('registry_id', $user->registry_id)->pluck('training_id')->toArray();
             $trainings = Training::whereIn('id', $trainingIds)->get();
@@ -533,8 +539,9 @@ class QueryController extends Controller
                 ];
             })->toArray();
 
-            $historyIds = DB::table('registry_has_histories')->where('registry_id', $user->registry_id)->pluck('history_id')->toArray();
-            $histories = History::whereIn('id', $historyIds)->get();
+        $historyIds = DB::table('registry_has_histories')->where('registry_id', $user->registry_id)->pluck('history_id');
+        
+        $histories = History::whereIn('id', $historyIds)->get();
 
             $affiliationIds = $histories->pluck('affiliation_id')->toArray();
             $affiliations = Affiliation::whereIn('id', $affiliationIds)->get();
@@ -553,15 +560,7 @@ class QueryController extends Controller
                 ];
             })->toArray();
 
-            $projectHasUserIds = ProjectHasUser::where('user_digital_ident', $identity->digi_ident)->pluck('id')->toArray();
-            error_log('ProjectHasUser IDs: ' . implode(', ', $projectHasUserIds));
-        // $linkedChPUs = CustodianHasProjectUser::where(['custodian_id' => $custodian->id])->whereIn('project_has_user_id', $projectHasUserIds)
-        //     ->with(['projectHasUser.project' => function ($query) {
-        //         $query->select(['id', 'title']);
-        //     }])->get();
-
-            $projectIds = $histories->pluck('project_id')->toArray();
-            $projects = Project::whereIn('id', $projectIds)->get();
+            $projects = Project::whereIn('id', $userProjectIds)->get();
 
             $projectResults = $projects->map(function ($project) {
                 return [
@@ -583,7 +582,6 @@ class QueryController extends Controller
                     'expiry_date' => $accreditation->expiry_date,
                 ];
             })->toArray();
-
 
             $payload['users'][] =
             [
