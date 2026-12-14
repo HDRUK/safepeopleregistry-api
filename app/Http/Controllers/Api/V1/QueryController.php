@@ -439,11 +439,6 @@ class QueryController extends Controller
  *                                     example="Project Title"
  *                                 ),
  *                                 @OA\Property(
- *                                     property="project_description",
- *                                     type="string",
- *                                     example="Project Description"
- *                                 ),
- *                                 @OA\Property(
  *                                     property="project_start_date",
  *                                     type="string",
  *                                     format="date-time",
@@ -516,14 +511,16 @@ class QueryController extends Controller
 
         $userDigitalIdents = $projectHasUsers->pluck('user_digital_ident')->unique()->filter()->values();
 
-        $registryIds = Registry::whereIn('digi_ident', $userDigitalIdents)->get()->pluck('id');
+        $registries = Registry::whereIn('digi_ident', $userDigitalIdents)->get()->keyBy('id');
+
+        $registryIds = $registries->keys();
         
         $users = User::whereIn('registry_id', $registryIds)->get();
 
         foreach ($users as $user) {
             $identity = Identity::where('registry_id', $user->registry_id)->first();
 
-            $registry = Registry::find($user->registry_id);
+            $registry = $registries->get($user->registry_id);
             $userDigitalIdent = $registry?->digi_ident;
             $userProjectIds = $projectHasUsers->where('user_digital_ident', $userDigitalIdent)->pluck('project_id')->unique()->filter()->values()->toArray();
             $trainingIds = RegistryHasTraining::where('registry_id', $user->registry_id)->pluck('training_id')->toArray();
