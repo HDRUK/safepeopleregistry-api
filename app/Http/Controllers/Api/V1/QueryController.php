@@ -503,7 +503,9 @@ class QueryController extends Controller
 
     public function queryAllUsers(Request $request): JsonResponse
     {
-        $payload = [];
+        $payload = [
+            'users' => [],
+        ];
         $custodianKey = $request->header('x-client-id', null);
 
         $custodian = Custodian::where('client_id', $custodianKey)->first();
@@ -563,12 +565,12 @@ class QueryController extends Controller
                 ];
             })->toArray();
 
-            $accreditationIds = $histories->pluck('accreditation_id')->toArray();
+            $accreditationIds = DB::table('registry_has_accreditations')->where('registry_id', $user->registry_id)->pluck('accreditation_id')->toArray();
             $accreditations = DB::table('accreditations')->whereIn('id', $accreditationIds)->get();
 
             $accreditationResults = $accreditations->map(function ($accreditation) {
                 return [
-                    'accreditation_name' => $accreditation->associated_accreditation_name,
+                    'accrediting_organisation' => $accreditation->associated_organisation_name,
                     'accreditation_id' => $accreditation->id_string,
                     'issue_date' => $accreditation->issue_date,
                     'expiry_date' => $accreditation->expiry_date,
