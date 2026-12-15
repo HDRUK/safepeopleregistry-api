@@ -82,7 +82,6 @@ class QueryAllUsersTest extends TestCase
                         'orcid',
                         'identity_success',
                         'trainings',
-                        'affiliations',
                         'projects',
                         'accreditations',
                     ],
