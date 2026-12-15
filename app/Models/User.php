@@ -17,6 +17,7 @@ use App\Traits\SearchManager;
 use App\Traits\ActionManager;
 use App\Traits\StateWorkflow;
 use App\Traits\FilterManager;
+use App\Traits\TeamInviteStatus;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
 use Laravel\Pennant\Feature;
@@ -123,6 +124,7 @@ class User extends Authenticatable
     use ActionManager;
     use StateWorkflow;
     use FilterManager;
+    use TeamInviteStatus;
     use LogsActivity;
     use HasHubspotContact;
 

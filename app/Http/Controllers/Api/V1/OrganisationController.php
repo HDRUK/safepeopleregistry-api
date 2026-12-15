@@ -1882,10 +1882,10 @@ class OrganisationController extends Controller
             }
             $delegates = User::with('departments')
             ->select('users.*')
-            ->tap(fn ($query) => PendingInvite::addTeamStatusColumns($query, fn ($invites) => $invites
+            ->withTeamInviteStatus(fn ($invites) => $invites
                 ->whereColumn('pending_invites.user_id', 'users.id')
                 ->where('pending_invites.organisation_id', $organisationId)
-                ->whereNull('pending_invites.project_id')))
+                ->whereNull('pending_invites.project_id'))
             ->where('organisation_id', $organisationId)
             ->delegates()
             ->get();

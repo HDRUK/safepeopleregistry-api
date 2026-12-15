@@ -20,8 +20,9 @@ Each member has:
 
 ## Which invite counts
 
-`PendingInvite::addTeamStatusColumns` adds both fields. Each endpoint passes it the
-invites that belong to one member:
+The `withTeamInviteStatus` query scope (`App\Traits\TeamInviteStatus`, used by `User` and
+`CustodianUser`) adds both fields. Each endpoint passes it the invites that belong to one
+member:
 
 - **Custodian team member:** invites to the user whose `custodian_user_id` is the member.
   `POST /custodian_users/invite/{id}` sets that link when it creates the unclaimed user.
