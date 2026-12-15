@@ -131,6 +131,7 @@ class QueryController extends Controller
      *                  ),
      *                  @OA\Property(property="projects", type="array",
      *                      description="Projects the queried user is linked to, scoped to the requesting custodian",
+     *
      *                      @OA\Items(
      *                          @OA\Property(property="project_id", type="integer", example=1),
      *                          @OA\Property(property="project_title", type="string", example="Project Title"),
