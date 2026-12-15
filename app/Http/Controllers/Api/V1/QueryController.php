@@ -528,7 +528,6 @@ class QueryController extends Controller
 
         $registryIds = Registry::whereIn('digi_ident', $userDigitalIdents)->pluck('id');
 
-        // $registryIds = $registries->keys();
         
         $users = User::whereIn('registry_id', $registryIds)->with([
             'registry.identity',
