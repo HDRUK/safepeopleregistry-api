@@ -495,7 +495,6 @@ class QueryController extends Controller
  *     )
  * )
  */
-
     public function queryAllUsers(Request $request): JsonResponse
     {
         $payload = [
@@ -519,30 +518,27 @@ class QueryController extends Controller
             'registry.identity',
             'registry.trainings',
             'registry.accreditations',
-        ])
-        ->get();
+        ])->get();
 
         $allRegistryIds = $users->pluck('registry_id')->unique();
 
         $histories = DB::table('registry_has_histories')->whereIn('registry_id', $allRegistryIds)->get();
 
+        $allHistoryIds = $histories->pluck('history_id')->unique()->filter()->values();
+
+        $allHistories = History::whereIn('id', $allHistoryIds)->get()->keyBy('id');
+
         $affiliationIds = $histories->pluck('affiliation_id')->unique()->filter();
-
+        
         $affiliations = Affiliation::whereIn('id', $affiliationIds)->with('organisation')->get()->keyBy('id');
-
+        
         $allProjectIds = $projectHasUsers->pluck('project_id')->unique()->filter()->values();
-
 
         $projects = Project::whereIn('id', $allProjectIds)->get()->keyBy('id');
 
         $projectIdsByUser = $projectHasUsers->filter(fn ($projectUser) => !empty($projectUser->user_digital_ident))->groupBy('user_digital_ident')
-        ->map(fn ($projectUsers) => $projectUsers->pluck('project_id')
-        ->filter()
-        ->unique()
-        ->values()
-        ->toArray()
+        ->map(fn ($projectUsers) => $projectUsers->pluck('project_id')->filter()->unique()->values()->toArray()
     );
-
 
         foreach ($users as $user) {
 
@@ -564,11 +560,9 @@ class QueryController extends Controller
 
             $userHistoryIds = $histories->where('registry_id', $user->registry_id)->pluck('history_id');
 
-            $userAffiliationIds = History::whereIn('id', $userHistoryIds)->pluck('affiliation_id')->unique();
+            $userAffiliationIds = $userHistoryIds->map(fn ($id) => $allHistories->get($id)?->affiliation_id)->filter()->unique()->values();
 
-            $userAffiliations = $affiliations->only(
-            $userAffiliationIds->toArray()
-            );
+            $userAffiliations = $affiliations->only($userAffiliationIds->toArray());
 
             $affiliationResults = $userAffiliations->map(function ($affiliation) {
             return [
@@ -585,14 +579,14 @@ class QueryController extends Controller
                 })->values()->toArray();
 
 
-        $projectResults = $userProjects->map(function ($project) {
-            return [
+            $projectResults = $userProjects->map(function ($project) {
+                return [
                 'project_title' => $project->title,
                 'project_start_date' => $project->start_date,
                 'project_end_date' => $project->end_date,
                 'latest_approval_date' => $project->latest_approval_date,
-            ];
-        })->toArray();
+                ];
+                })->toArray();
 
             $accreditationResults = $registry->accreditations
             ->map(function ($accreditation) {
@@ -602,7 +596,8 @@ class QueryController extends Controller
                     'issue_date' => $accreditation->issue_date,
                     'expiry_date' => $accreditation->expiry_date,
                 ];
-            })->toArray();
+                })->toArray();
+
             $payload['users'][] =
             [
                 // List is deliberately limited to only the required fields for the API consumer, 
