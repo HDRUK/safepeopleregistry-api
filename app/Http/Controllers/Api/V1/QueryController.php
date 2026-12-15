@@ -526,9 +526,9 @@ class QueryController extends Controller
 
         $userDigitalIdents = $projectHasUsers->pluck('user_digital_ident')->unique()->filter()->values();
 
-        $registries = Registry::whereIn('digi_ident', $userDigitalIdents)->get()->keyBy('id');
+        $registryIds = Registry::whereIn('digi_ident', $userDigitalIdents)->pluck('id');
 
-        $registryIds = $registries->keys();
+        // $registryIds = $registries->keys();
         
         $users = User::whereIn('registry_id', $registryIds)->with([
             'registry.identity',
