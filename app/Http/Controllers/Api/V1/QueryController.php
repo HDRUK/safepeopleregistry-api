@@ -528,7 +528,7 @@ class QueryController extends Controller
 
         $allHistories = History::whereIn('id', $allHistoryIds)->get()->keyBy('id');
 
-        $affiliationIds = $histories->pluck('affiliation_id')->unique()->filter();
+        $affiliationIds = $allhistories->pluck('affiliation_id')->unique()->filter();
         
         $affiliations = Affiliation::whereIn('id', $affiliationIds)->with('organisation')->get()->keyBy('id');
         
