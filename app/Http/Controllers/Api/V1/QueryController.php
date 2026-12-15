@@ -520,32 +520,31 @@ class QueryController extends Controller
             'registry.accreditations',
         ])->get();
 
-        $allRegistryIds = $users->pluck('registry_id')->unique();
+        $affiliationIds = $projectHasUsers
+            ->pluck('affiliation_id')
+            ->filter()
+            ->unique()
+            ->values();
 
-        $histories = DB::table('registry_has_histories')->whereIn('registry_id', $allRegistryIds)->get();
+        $affiliations = Affiliation::whereIn('id', $affiliationIds)
+            ->with('organisation')
+            ->get()
+            ->keyBy('id');
 
-        $allHistoryIds = $histories->pluck('history_id')->unique()->filter()->values();
 
-        $allHistories = History::whereIn('id', $allHistoryIds)->get()->keyBy('id');
+        $projectUsersByUser = $projectHasUsers
+            ->filter(fn ($item) => !empty($item->user_digital_ident))
+            ->groupBy('user_digital_ident');
 
-        $affiliationIds = $allHistories->pluck('affiliation_id')->unique()->filter();
-        
-        $affiliations = Affiliation::whereIn('id', $affiliationIds)->with('organisation')->get()->keyBy('id');
         
         $allProjectIds = $projectHasUsers->pluck('project_id')->unique()->filter()->values();
 
         $projects = Project::whereIn('id', $allProjectIds)->get()->keyBy('id');
 
-        $projectIdsByUser = $projectHasUsers->filter(fn ($projectUser) => !empty($projectUser->user_digital_ident))->groupBy('user_digital_ident')
-        ->map(fn ($projectUsers) => $projectUsers->pluck('project_id')->filter()->unique()->values()->toArray()
-    );
-
         foreach ($users as $user) {
 
             $registry = $user->registry;
             $userDigitalIdent = $registry?->digi_ident;
-            $userProjectIds = $projectIdsByUser->get($userDigitalIdent, []);
-            $userProjects = $projects->only($userProjectIds);
 
 
             $trainingResults = $registry->trainings->map(function ($training) {
@@ -558,35 +557,53 @@ class QueryController extends Controller
             ];
             })->toArray();
 
-            $userHistoryIds = $histories->where('registry_id', $user->registry_id)->pluck('history_id');
+            $userProjectUsers = $projectUsersByUser->get(
+                $userDigitalIdent,
+                collect()
+                );
 
-            $userAffiliationIds = $userHistoryIds->map(fn ($id) => $allHistories->get($id)?->affiliation_id)->filter()->unique()->values();
+            $userProjectIds = $userProjectUsers
+                ->pluck('project_id')
+                ->unique()
+                ->values();
 
-            $userAffiliations = $affiliations->only($userAffiliationIds->toArray());
+            $projectResults = $projects->only($userProjectIds->toArray())
+                ->map(function ($project) use (
+                    $userProjectUsers,
+                    $affiliations
+                ) {
+                    $projectAffiliationIds = $userProjectUsers
+                        ->where('project_id', $project->id)
+                        ->pluck('affiliation_id')
+                        ->filter()
+                        ->unique();
 
-            $affiliationResults = $userAffiliations->map(function ($affiliation) {
-            return [
-                'organisation' => $affiliation->organisation?->organisation_name,
-                'relationship' => $affiliation->relationship,
-                'department' => $affiliation->department,
-                'role' => $affiliation->role,
-                'from' => $affiliation->from,
-                'to' => $affiliation->to,
-                'current_employer' => $affiliation->current_employer,
-                'is_verified' => $affiliation->is_verified,
-                'left_at' => $affiliation->left_at,
-                ];
-                })->values()->toArray();
+                    $projectAffiliationResults = $affiliations
+                        ->only($projectAffiliationIds->toArray())
+                        ->map(function ($affiliation) {
+                            return [
+                                'organisation' => $affiliation->organisation?->organisation_name,
+                                'relationship' => $affiliation->relationship,
+                                'department' => $affiliation->department,
+                                'role' => $affiliation->role,
+                                'from' => $affiliation->from,
+                                'to' => $affiliation->to,
+                                'current_employer' => $affiliation->current_employer,
+                                'is_verified' => $affiliation->is_verified,
+                                'left_at' => $affiliation->left_at,
+                            ];
+                        })
+                        ->values()
+                        ->toArray();
 
-
-            $projectResults = $userProjects->map(function ($project) {
-                return [
-                'project_title' => $project->title,
-                'project_start_date' => $project->start_date,
-                'project_end_date' => $project->end_date,
-                'latest_approval_date' => $project->latest_approval_date,
-                ];
-                })->toArray();
+                    return [
+                        'project_title' => $project->title,
+                        'project_start_date' => $project->start_date,
+                        'project_end_date' => $project->end_date,
+                        'latest_approval_date' => $project->latest_approval_date,
+                        'affiliations' => $projectAffiliationResults,
+                    ];
+                    })->values()->toArray();
 
             $accreditationResults = $registry->accreditations
             ->map(function ($accreditation) {
@@ -607,7 +624,6 @@ class QueryController extends Controller
                 'orcid' => $user->orc_id,
                 'identity_success' => $registry?->identity !== null,
                 'trainings' => $trainingResults,
-                'affiliations' => $affiliationResults,
                 'projects' => $projectResults,
                 'accreditations' => $accreditationResults
             ];
