@@ -347,7 +347,7 @@ class QueryController extends Controller
      *                             property="idvt_check",
      *                             type="boolean",
      *                             example=true,
-     *                             description="Confirms if user has passed idvt checks, true = checks passed, false = checks failed.
+     *                             description="Confirms if user has passed idvt checks, true = checks passed, false = checks failed."
      *                         ),
      *                         @OA\Property(
      *                             property="trainings",
@@ -555,9 +555,16 @@ class QueryController extends Controller
                 ->groupBy('project_id')
                 ->map(function ($projectUsers) {
                     $project = $projectUsers->first()->project;
+                    if (!$project) {
+                        return null;
+                    }
                     $affiliationResults = $projectUsers
                         ->map(function ($projectUser) {
                             $affiliation = $projectUser->affiliation;
+                            if (!$affiliation) {
+                                return null;
+                            }
+
                             return [
                                 'organisation' => $affiliation->organisation?->organisation_name,
                                 'relationship' => $affiliation->relationship,
@@ -572,7 +579,7 @@ class QueryController extends Controller
                         })
                         ->filter()
                         ->values()
-                        ->toArray();
+                        ->toArray() ??[];
                     return [
                         'project_title' => $project->title,
                         'project_start_date' => $project->start_date,
