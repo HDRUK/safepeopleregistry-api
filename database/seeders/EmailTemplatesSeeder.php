@@ -105,8 +105,8 @@ class EmailTemplatesSeeder extends Seeder
                   <mj-text font-style="italic" font-size="20px" font-family="Helvetica Neue" color="#626262">[[SUBHEADING_TEXT]]</mj-text>
                   <mj-text color="#525252">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Proin rutrum enim eget magna efficitur, eu semper augue semper. Aliquam erat volutpat. Cras id dui lectus. Vestibulum sed finibus lectus, sit amet suscipit nibh. Proin nec commodo purus.
                     Sed eget nulla elit. Nulla aliquet mollis faucibus.</mj-text>
-                  <mj-button background-color="#F45E43" href="[[BUTTON_1_URL]]">Button 1 Text</mj-button>
-                  <mj-button background-color="#F45E43" href="[[BUTTON_2_URL]]">Button 2 Text</mj-button>
+                  <mj-button background-color="#BE37A3" href="[[BUTTON_1_URL]]">Button 1 Text</mj-button>
+                  <mj-button background-color="#BE37A3" href="[[BUTTON_2_URL]]">Button 2 Text</mj-button>
                 </mj-column>
               </mj-section>
               <mj-raw>
