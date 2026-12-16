@@ -231,7 +231,7 @@ class QueryController extends Controller
             ], 200);
         }
 
-        throw new NotFoundException;
+        throw new NotFoundException();
     }
 
     /**
@@ -519,7 +519,13 @@ class QueryController extends Controller
         ];
         $custodianKey = $request->header('x-client-id', null);
 
-        $custodian = Custodian::where('client_id', $custodianKey)->value('id');
+        if (!$custodianKey) {
+            return response()->json([
+                'message' => 'you must provide your Custodian key',
+            ], Response::HTTP_UNAUTHORIZED);
+        }
+    
+        $custodian = Custodian::where('client_id', $custodianKey)->firstOrFail()->id;
 
         $linkedToCustodian = fn ($q) => $q->whereHas(
             'custodianHasProjectUser',
