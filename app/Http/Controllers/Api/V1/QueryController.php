@@ -131,6 +131,7 @@ class QueryController extends Controller
      *                  ),
      *                  @OA\Property(property="projects", type="array",
      *                      description="Projects the queried user is linked to, scoped to the requesting custodian",
+     *
      *                      @OA\Items(
      *                          @OA\Property(property="project_id", type="integer", example=1),
      *                          @OA\Property(property="project_title", type="string", example="Project Title"),
@@ -231,5 +232,398 @@ class QueryController extends Controller
         }
 
         throw new NotFoundException();
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/api/v1/query/users",
+     *     operationId="queryQueryAllUsers",
+     *     summary="Query the registry for all user information linked to the requesting custodian",
+     *     description="Query the registry for all user information linked to the requesting custodian. Authenticated via x-client-id/x-signature headers (Custodian client credential + HMAC-signed payload), not a bearer token.",
+     *     tags={"Query"},
+     *
+     *     @OA\Parameter(
+     *         name="x-client-id",
+     *         in="header",
+     *         required=true,
+     *         description="Custodian client ID used to authenticate the requesting custodian",
+     *
+     *         @OA\Schema(
+     *             type="string",
+     *             example="8f14e45f-ceea-467e-adc1-0000example"
+     *         )
+     *     ),
+     *
+     *     @OA\Parameter(
+     *         name="x-signature",
+     *         in="header",
+     *         required=true,
+     *         description="HMAC signature of the raw request body, signed with the custodian's unique identifier",
+     *
+     *         @OA\Schema(type="string")
+     *     ),
+     *
+     *     @OA\RequestBody(
+     *         required=true,
+     *         description="Query definition",
+     *
+     *         @OA\JsonContent(
+     *
+     *             @OA\Property(
+     *                 property="ident",
+     *                 type="string",
+     *                 example="$2y$12$V6SSFQLyQDQRZxvz.Tswa.HA.ixJIXofs7.omitted",
+     *                 description="The custodian's digi_ident value"
+     *             )
+     *         )
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorised - missing or unrecognised x-client-id header",
+     *
+     *         @OA\JsonContent(
+     *
+     *             @OA\Property(
+     *                 property="message",
+     *                 type="string",
+     *                 example="no known custodian matches the credentials provided"
+     *             )
+     *         )
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=404,
+     *         description="Not found response",
+     *
+     *         @OA\JsonContent(
+     *
+     *             @OA\Property(
+     *                 property="message",
+     *                 type="string",
+     *                 example="not found"
+     *             )
+     *         )
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="Success",
+     *
+     *         @OA\JsonContent(
+     *
+     *             @OA\Property(
+     *                 property="message",
+     *                 type="string",
+     *                 example="success"
+     *             ),
+     *             @OA\Property(
+     *                 property="data",
+     *                 type="object",
+     *                 @OA\Property(
+     *                     property="users",
+     *                     type="array",
+     *                     description="Users linked to projects accessible by the requesting custodian",
+     *
+     *                     @OA\Items(
+     *
+     *                         @OA\Property(
+     *                             property="name",
+     *                             type="string",
+     *                             example="Dan Ackroyd"
+     *                         ),
+     *                         @OA\Property(
+     *                             property="email",
+     *                             type="string",
+     *                             example="dan.ackroyd@example.com"
+     *                         ),
+     *                         @OA\Property(
+     *                             property="orcid",
+     *                             type="string",
+     *                             nullable=true,
+     *                             example=null
+     *                         ),
+     *                         @OA\Property(
+     *                             property="idvt_check",
+     *                             type="boolean",
+     *                             example=true,
+     *                             description="Confirms if user has passed idvt checks, true = checks passed, false = checks failed."
+     *                         ),
+     *                         @OA\Property(
+     *                             property="trainings",
+     *                             type="array",
+     *                             description="Training records linked to the user's registry",
+     *
+     *                             @OA\Items(
+     *
+     *                                 @OA\Property(
+     *                                     property="provider",
+     *                                     type="string",
+     *                                     example="Training Provider"
+     *                                 ),
+     *                                 @OA\Property(
+     *                                     property="training_name",
+     *                                     type="string",
+     *                                     example="Training Name"
+     *                                 ),
+     *                                 @OA\Property(
+     *                                     property="awarded_at",
+     *                                     type="string",
+     *                                     format="date-time",
+     *                                     example="2024-03-12T13:11:55.000000Z"
+     *                                 ),
+     *                                 @OA\Property(
+     *                                     property="expires_at",
+     *                                     type="string",
+     *                                     format="date-time",
+     *                                     example="2025-03-12T13:11:55.000000Z"
+     *                                 ),
+     *                                 @OA\Property(
+     *                                     property="pro_registration",
+     *                                     type="boolean",
+     *                                     example=false
+     *                                 )
+     *                             )
+     *                         ),
+     *                         @OA\Property(
+     *                             property="projects",
+     *                             type="array",
+     *                             description="Projects the queried user is linked to, scoped to the requesting custodian",
+     *
+     *                             @OA\Items(
+     *
+     *                                 @OA\Property(
+     *                                     property="project_title",
+     *                                     type="string",
+     *                                     example="Project Title"
+     *                                 ),
+     *                                 @OA\Property(
+     *                                     property="project_start_date",
+     *                                     type="string",
+     *                                     format="date-time",
+     *                                     example="2024-03-12T13:11:55.000000Z"
+     *                                 ),
+     *                                 @OA\Property(
+     *                                     property="project_end_date",
+     *                                     type="string",
+     *                                     format="date-time",
+     *                                     example="2025-03-12T13:11:55.000000Z"
+     *                                 ),
+     *                                 @OA\Property(
+     *                                     property="latest_approval_date",
+     *                                     type="string",
+     *                                     format="date-time",
+     *                                     example="2024-03-12T13:11:55.000000Z"
+     *                                 ),
+     *                                 @OA\Property(
+     *                                     property="affiliations",
+     *                                     type="array",
+     *                                     description="Affiliations associated with the user for this specific project",
+     *
+     *                                     @OA\Items(
+     *
+     *                                         @OA\Property(
+     *                                             property="organisation",
+     *                                             type="string",
+     *                                             example="Example University"
+     *                                         ),
+     *                                         @OA\Property(
+     *                                             property="relationship",
+     *                                             type="string",
+     *                                             example="Employment"
+     *                                         ),
+     *                                         @OA\Property(
+     *                                             property="department",
+     *                                             type="string",
+     *                                             example="Research Department"
+     *                                         ),
+     *                                         @OA\Property(
+     *                                             property="role",
+     *                                             type="string",
+     *                                             example="Researcher"
+     *                                         ),
+     *                                         @OA\Property(
+     *                                             property="from",
+     *                                             type="string",
+     *                                             format="date-time",
+     *                                             example="2024-03-12T13:11:55.000000Z"
+     *                                         ),
+     *                                         @OA\Property(
+     *                                             property="to",
+     *                                             type="string",
+     *                                             format="date-time",
+     *                                             example="2025-03-12T13:11:55.000000Z"
+     *                                         ),
+     *                                         @OA\Property(
+     *                                             property="current_employer",
+     *                                             type="boolean",
+     *                                             example=false
+     *                                         ),
+     *                                         @OA\Property(
+     *                                             property="is_verified",
+     *                                             type="boolean",
+     *                                             example=true
+     *                                         ),
+     *                                         @OA\Property(
+     *                                             property="left_at",
+     *                                             type="string",
+     *                                             format="date-time",
+     *                                             example="2025-03-12T13:11:55.000000Z"
+     *                                         )
+     *                                     )
+     *                                 )
+     *                             )
+     *                         ),
+     *                         @OA\Property(
+     *                             property="accreditations",
+     *                             type="array",
+     *                             description="Accreditation records linked to the registry",
+     *
+     *                             @OA\Items(
+     *
+     *                                 @OA\Property(
+     *                                     property="accreditating_organisation",
+     *                                     type="string",
+     *                                     example="Accrediting Organisation"
+     *                                 ),
+     *                                 @OA\Property(
+     *                                     property="accreditation_id",
+     *                                     type="string",
+     *                                     example="Accreditation ID"
+     *                                 ),
+     *                                 @OA\Property(
+     *                                     property="issue_date",
+     *                                     type="string",
+     *                                     format="date-time",
+     *                                     example="2024-03-12T13:11:55.000000Z"
+     *                                 ),
+     *                                 @OA\Property(
+     *                                     property="expiry_date",
+     *                                     type="string",
+     *                                     format="date-time",
+     *                                     example="2025-03-12T13:11:55.000000Z"
+     *                                 )
+     *                             )
+     *                         )
+     *                     )
+     *                 )
+     *             )
+     *         )
+     *     )
+     * )
+     */
+    public function queryAllUsers(Request $request): JsonResponse
+    {
+        $payload = [
+            'users' => [],
+        ];
+        $custodianKey = $request->header('x-client-id', null);
+
+        if (!$custodianKey) {
+            return response()->json([
+                'message' => 'you must provide your Custodian key',
+            ], Response::HTTP_UNAUTHORIZED);
+        }
+    
+        $custodian = Custodian::where('client_id', $custodianKey)->firstOrFail()->id;
+
+        $linkedToCustodian = fn ($q) => $q->whereHas(
+            'custodianHasProjectUser',
+            fn ($q) => $q->where('custodian_id', $custodian)
+        );
+
+        $users = User::query()
+            ->whereHas('registry.projectUsers', $linkedToCustodian)
+            ->with([
+                'registry.identity',
+                'registry.trainings',
+                'registry.accreditations',
+                'registry.projectUsers' => fn ($q) => $linkedToCustodian($q)
+                    ->with(['project', 'affiliation.organisation']),
+            ])
+            ->get();
+
+        foreach ($users as $user) {
+
+            $registry = $user->registry;
+
+            $trainingResults = $registry?->trainings->map(function ($training) {
+                return [
+                    'provider' => $training->provider,
+                    'training_name' => $training->training_name,
+                    'awarded_at' => $training->awarded_at,
+                    'expires_at' => $training->expires_at,
+                    'pro_registration' => $training->pro_registration,
+                ];
+            })->toArray() ?? [];
+
+            $projectResults = $registry?->projectUsers
+                ->groupBy('project_id')
+                ->map(function ($projectUsers) {
+                    $project = $projectUsers->first()->project;
+                    if (!$project) {
+                        return null;
+                    }
+                    $affiliationResults = $projectUsers
+                        ->map(function ($projectUser) {
+                            $affiliation = $projectUser->affiliation;
+                            if (!$affiliation) {
+                                return null;
+                            }
+
+                            return [
+                                'organisation' => $affiliation->organisation?->organisation_name,
+                                'relationship' => $affiliation->relationship,
+                                'department' => $affiliation->department,
+                                'role' => $affiliation->role,
+                                'from' => $affiliation->from,
+                                'to' => $affiliation->to,
+                                'current_employer' => $affiliation->current_employer,
+                                'is_verified' => $affiliation->is_verified,
+                                'left_at' => $affiliation->left_at,
+                            ];
+                        })
+                        ->filter()
+                        ->values()
+                        ->toArray() ??[];
+                    return [
+                        'project_title' => $project->title,
+                        'project_start_date' => $project->start_date,
+                        'project_end_date' => $project->end_date,
+                        'latest_approval_date' => $project->latest_approval_date,
+                        'affiliations' => $affiliationResults,
+                    ];
+                })
+                ->filter()
+                ->values()
+                ->toArray() ?? [];
+
+            $accreditationResults = $registry->accreditations
+                ->map(function ($accreditation) {
+                    return [
+                        'accrediting_organisation' => $accreditation->associated_organisation_name,
+                        'accreditation_id' => $accreditation->id_string,
+                        'issue_date' => $accreditation->issue_date,
+                        'expiry_date' => $accreditation->expiry_date,
+                    ];
+                })->toArray() ??[];
+
+            $payload['users'][] =
+            [
+                // List is deliberately limited to only the required fields for the API consumer, 
+                // as full user records can be quite large and contain sensitive or redundant information
+                'name' => $user->name,
+                'email' => $user->email,
+                'orcid' => $user->orc_id,
+                'idvt_check' => $registry?->identity !== null,
+                'trainings' => $trainingResults,
+                'projects' => $projectResults,
+                'accreditations' => $accreditationResults,
+            ];
+        }
+        return response()->json([
+            'message' => 'success',
+            'data' => $payload,
+        ], 200);
     }
 }
