@@ -518,49 +518,29 @@ class QueryController extends Controller
         ];
         $custodianKey = $request->header('x-client-id', null);
 
-        $custodian = Custodian::where('client_id', $custodianKey)->first();
+        $custodian = Custodian::where('client_id', $custodianKey)->value('id');
 
-        $projectHasUserIds = CustodianHasProjectUser::where('custodian_id',$custodian->id)->pluck('project_has_user_id');
+        $linkedToCustodian = fn ($q) => $q->whereHas(
+            'custodianHasProjectUser',
+            fn ($q) => $q->where('custodian_id', $custodian)
+        );
 
-        $projectHasUsers = ProjectHasUser::whereIn('id',$projectHasUserIds)->get();
-
-        $userDigitalIdents = $projectHasUsers->pluck('user_digital_ident')->unique()->filter()->values();
-
-        $registryIds = Registry::whereIn('digi_ident', $userDigitalIdents)->pluck('id');
-
-        
-        $users = User::whereIn('registry_id', $registryIds)->with([
-            'registry.identity',
-            'registry.trainings',
-            'registry.accreditations',
-        ])->get();
-
-        $affiliationIds = $projectHasUsers
-            ->pluck('affiliation_id')
-            ->filter()
-            ->unique()
-            ->values();
-
-        $affiliations = Affiliation::whereIn('id', $affiliationIds)
-            ->with('organisation')
-            ->get()
-            ->keyBy('id');
-
-
-        $projectUsersByUser = $projectHasUsers
-            ->filter(fn ($item) => !empty($item->user_digital_ident))
-            ->groupBy('user_digital_ident');
-
-        $allProjectIds = $projectHasUsers->pluck('project_id')->unique()->filter()->values();
-
-        $projects = Project::whereIn('id', $allProjectIds)->get()->keyBy('id');
+        $users = User::query()
+            ->whereHas('registry.projectUsers', $linkedToCustodian)
+            ->with([
+                'registry.identity',
+                'registry.trainings',
+                'registry.accreditations',
+                'registry.projectUsers' => fn ($q) => $linkedToCustodian($q)
+                    ->with(['project', 'affiliation.organisation']),
+            ])
+            ->get();
 
         foreach ($users as $user) {
 
             $registry = $user->registry;
-            $userDigitalIdent = $registry?->digi_ident;
 
-            $trainingResults = $registry->trainings->map(function ($training) {
+            $trainingResults = $registry?->trainings->map(function ($training) {
                 return [
                     'provider' => $training->provider,
                     'training_name' => $training->training_name,
@@ -568,32 +548,15 @@ class QueryController extends Controller
                     'expires_at' => $training->expires_at,
                     'pro_registration' => $training->pro_registration,
                 ];
-            })->toArray();
+            })->toArray() ?? [];
 
-            $userProjectUsers = $projectUsersByUser->get(
-                $userDigitalIdent,
-                collect()
-            );
-
-            $userProjectIds = $userProjectUsers
-                ->pluck('project_id')
-                ->unique()
-                ->values();
-
-            $projectResults = $projects->only($userProjectIds->toArray())
-                ->map(function ($project) use (
-                    $userProjectUsers,
-                    $affiliations
-                ) {
-                    $projectAffiliationIds = $userProjectUsers
-                        ->where('project_id', $project->id)
-                        ->pluck('affiliation_id')
-                        ->filter()
-                        ->unique();
-
-                    $projectAffiliationResults = $affiliations
-                        ->only($projectAffiliationIds->toArray())
-                        ->map(function ($affiliation) {
+            $projectResults = $registry?->projectUsers
+                ->groupBy('project_id')
+                ->map(function ($projectUsers) {
+                    $project = $projectUsers->first()->project;
+                    $affiliationResults = $projectUsers
+                        ->map(function ($projectUser) {
+                            $affiliation = $projectUser->affiliation;
                             return [
                                 'organisation' => $affiliation->organisation?->organisation_name,
                                 'relationship' => $affiliation->relationship,
@@ -606,17 +569,20 @@ class QueryController extends Controller
                                 'left_at' => $affiliation->left_at,
                             ];
                         })
+                        ->filter()
                         ->values()
                         ->toArray();
-
                     return [
                         'project_title' => $project->title,
                         'project_start_date' => $project->start_date,
                         'project_end_date' => $project->end_date,
                         'latest_approval_date' => $project->latest_approval_date,
-                        'affiliations' => $projectAffiliationResults,
+                        'affiliations' => $affiliationResults,
                     ];
-                })->values()->toArray();
+                })
+                ->filter()
+                ->values()
+                ->toArray() ?? [];
 
             $accreditationResults = $registry->accreditations
                 ->map(function ($accreditation) {
@@ -626,7 +592,7 @@ class QueryController extends Controller
                         'issue_date' => $accreditation->issue_date,
                         'expiry_date' => $accreditation->expiry_date,
                     ];
-                })->toArray();
+                })->toArray() ??[];
 
             $payload['users'][] =
             [
@@ -641,7 +607,6 @@ class QueryController extends Controller
                 'accreditations' => $accreditationResults,
             ];
         }
-
         return response()->json([
             'message' => 'success',
             'data' => $payload,
