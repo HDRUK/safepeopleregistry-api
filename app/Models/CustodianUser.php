@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Enums\CustodianRole;
 use App\Traits\SearchManager;
+use App\Traits\TeamInviteStatus;
 
 /**
  * @OA\Schema (
@@ -83,6 +84,7 @@ class CustodianUser extends Model
 {
     use HasFactory;
     use SearchManager;
+    use TeamInviteStatus;
 
     public $table = 'custodian_users';
 

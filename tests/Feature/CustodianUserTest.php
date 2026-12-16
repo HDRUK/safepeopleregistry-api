@@ -3,12 +3,14 @@
 namespace Tests\Feature;
 
 use Http;
+use Carbon\Carbon;
 use KeycloakGuard\ActingAsKeycloakUser;
 use App\Jobs\SendEmailJob;
 use Illuminate\Support\Facades\Queue;
 use App\Models\Custodian;
 use App\Models\CustodianUser;
 use App\Models\CustodianUserHasPermission;
+use App\Models\Organisation;
 use App\Models\PendingInvite;
 use App\Models\Permission;
 use App\Models\User;
@@ -500,5 +502,42 @@ class CustodianUserTest extends TestCase
 
         $response->assertStatus(403);
         $this->assertNotNull(CustodianUser::find($adminTarget->id));
+    }
+
+    public function test_the_application_lists_custodian_users_with_their_team_invite_status(): void
+    {
+        $custodianId = CustodianUser::find($this->custodian_admin->custodian_user_id)->custodian_id;
+        $member = CustodianUser::factory()->create(['custodian_id' => $custodianId]);
+        $user = User::factory()->create(['email' => $member->email, 'custodian_user_id' => $member->id]);
+        $uninvited = CustodianUser::factory()->create(['custodian_id' => $custodianId]);
+
+        PendingInvite::create([
+            'user_id' => $user->id,
+            'status' => PendingInvite::STATE_COMPLETE,
+            'invite_accepted_at' => Carbon::parse('2026-06-03 09:00:00'),
+        ]);
+        PendingInvite::create(['user_id' => $user->id, 'status' => PendingInvite::STATE_PENDING]);
+        PendingInvite::create([
+            'user_id' => $user->id,
+            'organisation_id' => Organisation::factory()->create()->id,
+            'status' => PendingInvite::STATE_COMPLETE,
+            'invite_accepted_at' => Carbon::parse('2026-06-09 09:00:00'),
+        ]);
+
+        $response = $this->actingAs($this->custodian_admin)
+            ->json(
+                'GET',
+                "/api/v1/custodians/{$custodianId}/custodian_users?per_page=1000"
+            );
+
+        $response->assertStatus(200);
+        $rows = collect($response->json('data.data'));
+        $row = $rows->firstWhere('id', $member->id);
+        $this->assertEquals(PendingInvite::STATE_COMPLETE, $row['invite_status']);
+        $this->assertTrue(Carbon::parse('2026-06-03 09:00:00')->equalTo($row['status_changed_at']));
+
+        $row = $rows->firstWhere('id', $uninvited->id);
+        $this->assertNull($row['invite_status']);
+        $this->assertNull($row['status_changed_at']);
     }
 }

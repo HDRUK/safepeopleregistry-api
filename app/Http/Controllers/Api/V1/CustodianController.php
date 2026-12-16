@@ -17,7 +17,6 @@ use App\Models\Organisation;
 use Illuminate\Http\Request;
 use App\Models\CustodianUser;
 use App\Models\DecisionModel;
-use App\Models\PendingInvite;
 use App\Http\Traits\Responses;
 use App\Models\ProjectHasUser;
 use App\Models\ValidationCheck;
@@ -1286,12 +1285,10 @@ class CustodianController extends Controller
             ->where('custodian_id', $custodianId)
             ->applySorting()
             ->with("userPermissions.permission")
-            ->addSelect([
-                'invite_status' => PendingInvite::select('pending_invites.status')
-                    ->join('users', 'users.id', '=', 'pending_invites.user_id')
-                    ->whereColumn('users.email', 'custodian_users.email')
-                    ->limit(1)
-            ])
+            ->withTeamInviteStatus(fn ($invites) => $invites
+                ->join('users', 'users.id', '=', 'pending_invites.user_id')
+                ->whereColumn('users.custodian_user_id', 'custodian_users.id')
+                ->whereNull('pending_invites.organisation_id'))
             ->paginate((int)$this->getSystemConfig('PER_PAGE'));
 
         if ($users) {
