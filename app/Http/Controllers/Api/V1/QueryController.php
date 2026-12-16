@@ -344,9 +344,10 @@ class QueryController extends Controller
      *                             example=null
      *                         ),
      *                         @OA\Property(
-     *                             property="identity_success",
+     *                             property="idvt_check",
      *                             type="boolean",
-     *                             example=true
+     *                             example=true,
+     *                             description="Confirms if user has passed idvt checks, true = checks passed, false = checks failed.
      *                         ),
      *                         @OA\Property(
      *                             property="trainings",
@@ -601,7 +602,7 @@ class QueryController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'orcid' => $user->orc_id,
-                'identity_success' => $registry?->identity !== null,
+                'idvt_check' => $registry?->identity !== null,
                 'trainings' => $trainingResults,
                 'projects' => $projectResults,
                 'accreditations' => $accreditationResults,
