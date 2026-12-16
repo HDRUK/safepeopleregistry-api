@@ -80,7 +80,7 @@ class QueryAllUsersTest extends TestCase
                         'name',
                         'email',
                         'orcid',
-                        'identity_success',
+                        'idvt_check',
                         'trainings',
                         'projects',
                         'accreditations',
