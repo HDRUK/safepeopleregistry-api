@@ -7,15 +7,12 @@ use Database\Seeders\EmailTemplatesSeeder;
 return new class () extends DeploymentStep {
     public function handle(): void
     {
-        try {
+
             $this->call('db:seed', [
                 '--class' => EmailTemplatesSeeder::class,
                 '--force' => true,
             ]);
 
             $this->info("Seeded email templates");
-        } catch (\Throwable $e) {
-            $this->warn("Email templates could not be seeded: {$e->getMessage()}");
-        };
     }
 };
