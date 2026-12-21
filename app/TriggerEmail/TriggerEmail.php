@@ -423,6 +423,20 @@ class TriggerEmail
                 ];
 
                 break;
+            case 'AFFILIATION_EMAIL_VERIFY_CHASE':
+                $template = EmailTemplate::where('identifier', $identifier)-> first();
+
+                $newRecipients = [
+                    'id' => $to,
+                    'email' => $input['email'],
+                ];
+                $replacements = [
+                    '[[env(SUPPORT_EMAIL)]]' => config('speedi.system.support_email'),
+                    '[[env(APP_NAME)]]' => config('speedi.system.app_name'),
+                    '[[env(PORTAL_URL)]]' => config('speedi.system.portal_url'),
+                    '[[env(REGISTRY_IMAGE_URL)]]' => config('speedi.system.registry_image_url'),
+                ];
+                break;
             case 'CUSTODIAN_SPONSORSHIP_REQUEST':
                 $template = EmailTemplate::where('identifier', $identifier)->first();
                 $dataCustodian = User::where('id', $by)->first();
@@ -810,6 +824,7 @@ class TriggerEmail
                 break;
         }
         // newRecipients needs to have 'id' and 'email'
+        // error_log($template['identifier']);
         SendEmailJob::dispatch($newRecipients, $template, $replacements, $newRecipients['email']);
     }
 }
