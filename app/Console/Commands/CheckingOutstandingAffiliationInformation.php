@@ -50,9 +50,7 @@ class CheckingOutstandingAffiliationInformation extends Command
             ->filter()
             ->values();
 
-        // Todo: Write tests that cover this behaviour
-        // Todo: Setup method for updating the date of the last reminder
-        // Todo: Setup runtime for this.
+            // Todo: Setup runtime for this.
 
         foreach ($users as $user) {
             $email = [
@@ -63,6 +61,5 @@ class CheckingOutstandingAffiliationInformation extends Command
             ];
             TriggerEmail::spawnEmail($email);
         }
-
     }
 }
