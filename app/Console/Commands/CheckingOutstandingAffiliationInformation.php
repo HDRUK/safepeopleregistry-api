@@ -48,6 +48,7 @@ class CheckingOutstandingAffiliationInformation extends Command
             ->get()
             ->pluck('registry.user')
             ->filter()
+            ->unique('id')
             ->values();
 
         foreach ($users as $user) {

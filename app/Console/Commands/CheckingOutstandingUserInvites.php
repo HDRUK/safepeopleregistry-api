@@ -36,13 +36,16 @@ class CheckingOutstandingUserInvites extends Command
         $users = PendingInvite::with('user')
             ->where([
                 'status' => PendingInvite::STATE_PENDING,
-                'type' => 'user',
                 'invite_accepted_at' => null,
                 // Checks to see if the invite is more than a month old, if so, exclude it.
                 ['invite_sent_at', '>=', Carbon::now()->subMonth()],
             ])
+            ->whereIn(
+                'type', ['organisation_user_invite','custodian_user_invite'])
             ->get()
-            ->pluck('user');
+            ->pluck('user')
+            ->filter()
+            ->values();
 
         foreach ($users as $user) {
             $email = [
