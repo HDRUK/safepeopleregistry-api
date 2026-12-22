@@ -4,9 +4,9 @@ namespace App\Console\Commands;
 
 use App\Models\Affiliation;
 use App\Traits\Notifications\NotificationUserManager;
-use TriggerEmail;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use TriggerEmail;
 
 class CheckingOutstandingAffiliationInformation extends Command
 {
@@ -41,7 +41,7 @@ class CheckingOutstandingAffiliationInformation extends Command
             ->where([
                 'is_verified' => false,
                 'current_employer' => true,
-                // Checks to see if the affiliation is more than a month old, if so, exclude it. 
+                // Checks to see if the affiliation is more than a month old, if so, exclude it.
                 ['created_at', '>=', Carbon::now()->subMonth()],
             ])
             ->whereNull('left_at')
@@ -49,8 +49,6 @@ class CheckingOutstandingAffiliationInformation extends Command
             ->pluck('registry.user')
             ->filter()
             ->values();
-
-            // Todo: Setup runtime for this.
 
         foreach ($users as $user) {
             $email = [
