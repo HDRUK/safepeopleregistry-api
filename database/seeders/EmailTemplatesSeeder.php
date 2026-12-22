@@ -1167,6 +1167,7 @@ class EmailTemplatesSeeder extends Seeder
                                    <div><br></div>
                                   You have recently been invited to create an account on the Safe People Registry     
                                   Please click the button below to create your Safe People Registry account.
+                                  <div><br></div>
                                   ' . $this->supportFooter . '
                                 </mj-text>
                               </mj-column>
@@ -1175,7 +1176,7 @@ class EmailTemplatesSeeder extends Seeder
                             <mj-section border="none" direction="ltr" text-align="left" padding="0px 0px 0px 20px">
                               <mj-column border="none" background-color="#f2f2f2" vertical-align="top" padding="0px">
                                 <mj-button align="left" background-color="#BE37A3" color="#ffffff" font-weight="normal" border-radius="3px" line-height="120%" target="_blank" vertical-align="middle" border="none" text-align="center" href="[[env(PORTAL_URL)]]/[[env(PORTAL_PATH_INVITE)]]?login_hint=[[registration.email]]" padding="10px 15px 15px 15px">
-                                  Login to your Safe People Registry account.
+                                  Sign uo for your Safe People Registry Account
                                 </mj-button>
                               </mj-column>
                             </mj-section>
