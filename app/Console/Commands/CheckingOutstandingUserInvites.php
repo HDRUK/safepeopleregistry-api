@@ -45,6 +45,7 @@ class CheckingOutstandingUserInvites extends Command
             ->get()
             ->pluck('user')
             ->filter()
+            ->unique('id')
             ->values();
 
         foreach ($users as $user) {
