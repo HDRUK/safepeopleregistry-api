@@ -28,7 +28,6 @@ class CheckingOutstandingUserInvites extends Command
 
     public function handle()
     {
-        error_log('Checking Outstanding Invites Process started');
         $this->sendUserInviteReminder();
     }
 
