@@ -18,6 +18,10 @@ class Kernel extends ConsoleKernel
             UpdateActionNotifications::dispatch();
         })->everyMinute();
 
+        // Commands set to run on Monday mornings, once a week.
+        $schedule->command('app:checking-outstanding-user-invites')->weeklyOn(1,'9:30');
+        $schedule->command('app:checking-outstanding-affiliation-information')->weeklyOn(1,'9:31');
+
     }
 
     /**

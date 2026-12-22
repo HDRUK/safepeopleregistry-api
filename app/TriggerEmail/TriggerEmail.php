@@ -423,6 +423,20 @@ class TriggerEmail
                 ];
 
                 break;
+            case 'AFFILIATION_EMAIL_VERIFY_CHASE':
+                $template = EmailTemplate::where('identifier', $identifier)-> first();
+
+                $newRecipients = [
+                    'id' => $to,
+                    'email' => $input['email'],
+                ];
+                $replacements = [
+                    '[[env(SUPPORT_EMAIL)]]' => config('speedi.system.support_email'),
+                    '[[env(APP_NAME)]]' => config('speedi.system.app_name'),
+                    '[[env(PORTAL_URL)]]' => config('speedi.system.portal_url'),
+                    '[[env(REGISTRY_IMAGE_URL)]]' => config('speedi.system.registry_image_url'),
+                ];
+                break;
             case 'CUSTODIAN_SPONSORSHIP_REQUEST':
                 $template = EmailTemplate::where('identifier', $identifier)->first();
                 $dataCustodian = User::where('id', $by)->first();
@@ -805,7 +819,23 @@ class TriggerEmail
                 ];
 
                 break;
+            case 'RESEARCHER_INVITE_CHASE':
+                $template = EmailTemplate::where('identifier', $identifier)->first();
 
+                $newRecipients = [
+                    'id' => $to,
+                    'email' => $input['email'],
+                ];
+
+                $replacements = [
+                    '[[env(APP_NAME)]]' => config('speedi.system.app_name'),
+                    '[[env(SUPPORT_EMAIL)]]' => config('speedi.system.support_email'),
+                    '[[env(PORTAL_URL)]]' => config('speedi.system.portal_url'),
+                    '[[env(PORTAL_PATH_INVITE)]]' => config('speedi.system.portal_path_invite'),
+                    '[[env(REGISTRY_IMAGE_URL)]]' => config('speedi.system.registry_image_url'),
+                    '[[registration.email]]' => urlencode($input['email']),
+                ];
+                break;
             default: // Unknown type.
                 break;
         }
